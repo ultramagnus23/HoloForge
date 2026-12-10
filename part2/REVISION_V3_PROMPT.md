@@ -71,6 +71,33 @@ What does move the odds, in order of strength:
 - Verify every new reference against Crossref (title, first author, year,
   volume, pages) before it reaches `refs.bib`.
 
+## Schedule: two passes
+
+The 20 Dec date in the solicitation email is that journal's deadline, not
+ours. The Optics Continuum transfer has no fixed deadline. 20 Dec is kept only
+as a self-imposed target for pass 1.
+
+**Pass 1, laptop only, by 20 Dec** (RTX 3050, 4 GB VRAM, plus CPU):
+- 10 to 12 Dec: WP0 data (digitizing and transcribing, by hand).
+- 12 to 14 Dec: WP1 multi-dataset calibration, WP3 reciprocity test (CPU).
+- 14 to 15 Dec: WP2 cross-K held-out prediction (CPU).
+- 15 to 18 Dec: WP4-lite on the laptop GPU. Run `probe --manifest P1` first and
+  shrink P1 to what fits in about 48 h at 4 workers: the 3 cells that carry
+  the headline claim, 20 posterior draws per medium, 1 seed. Disable sleep.
+- 18 to 20 Dec: WP6 manuscript and response letter built on the pass 1
+  numbers, with every WP4 number marked as a reduced-draw estimate.
+- 20 Dec: decide whether to transfer now or after pass 2. Transfer now only if
+  WP2's held-out prediction holds up across K; otherwise wait for pass 2.
+- In parallel all week: WP5 enquiries (which lab has a laser, optical table and
+  photopolymer film, and when it is free in January).
+
+**Pass 2, January, makerspace and lab:**
+- WP4 at full scale on the makerspace GPUs (50+ draws, 3 seeds, all headline
+  cells) through `runner/holorun.py campaign`; `pack` and merge.
+- WP5 physical recording if a lab slot is confirmed.
+- Regenerate every number (`rebuild`), update the response letter, transfer
+  (or resubmit the revision if already transferred).
+
 ## Work packages
 
 Use the portable runner for anything that runs code:
