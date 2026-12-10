@@ -174,8 +174,8 @@ with the media-in-the-loop exposure, and measure first-order diffraction
 efficiency with a power meter. Equipment: a single-longitudinal-mode laser at
 the film's sensitive wavelength, a beam splitter, two mirrors, a vibration
 isolated surface, a film holder, a power meter. Ask the Ashoka physics
-department and the makerspace what exists; Prof. Shubhashish Banerjee's and
-the physics labs are the places to start. Write `docs/recording_protocol.md`
+department and the makerspace what exists; Prof. Shubhashish Banerjee
+(computer vision) may know who on campus has optics equipment. Write `docs/recording_protocol.md`
 before any exposure, including what result would count against the model.
 Even a small, honest dataset here outweighs everything else in this list.
 
@@ -195,5 +195,7 @@ Even a small, honest dataset here outweighs everything else in this list.
 ## Report back
 
 After each work package: what ran, the numbers it produced, which gate passed
-or failed, and anything that weakens the paper. Do not push to `main`; work on
-a branch named `revision-v3` and open a pull request at the end.
+or failed, and anything that weakens the paper. Do not push to `main`. The
+runner lives on the `portable-runner` branch, so start from it
+(`git checkout portable-runner && git checkout -b revision-v3`), work on
+`revision-v3`, and open a pull request at the end.
