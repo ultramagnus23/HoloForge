@@ -48,14 +48,24 @@ jobs:
           mkdir -p runner/bin
           curl -sSL -o "runner/bin/${{ matrix.uv_asset }}" \
             "https://github.com/astral-sh/uv/releases/latest/download/${{ matrix.uv_asset }}"
-          cd runner/bin
-          if [[ "${{ matrix.uv_asset }}" == *.zip ]]; then
-            unzip -j -o "${{ matrix.uv_asset }}" '*uv.exe'
-          else
-            tar -xzf "${{ matrix.uv_asset }}" --strip-components=1 --wildcards '*/uv'
-          fi
-          rm "${{ matrix.uv_asset }}"
-          ls
+          python - "runner/bin/${{ matrix.uv_asset }}" <<'PY'
+          import os, sys, tarfile, zipfile
+          src = sys.argv[1]; out = os.path.dirname(src)
+          if src.endswith(".zip"):
+              with zipfile.ZipFile(src) as z:
+                  for n in z.namelist():
+                      if n.endswith("uv.exe"):
+                          open(os.path.join(out, "uv.exe"), "wb").write(z.read(n))
+          else:
+              with tarfile.open(src) as t:
+                  for m in t.getmembers():
+                      if m.name.endswith("/uv"):
+                          p = os.path.join(out, "uv")
+                          open(p, "wb").write(t.extractfile(m).read())
+                          os.chmod(p, 0o755)
+          os.remove(src)
+          print(os.listdir(out))
+          PY
 
       - name: Assemble the portable folder
         shell: bash
