@@ -53,3 +53,13 @@ part2/code/results/S3/_designs/
 
 # Applied Optics submission package: build artifact of part2/code/scripts/make_submission_package.py
 part2/submission/
+
+# Portable runner (runner/holorun.py): machine-specific environment and outputs
+.holoenv/
+out/
+runner/bin/
+runner/wheels/
+part2/code/logs/
+dist/
+build/
+*.spec

@@ -43,6 +43,15 @@ The headline: phase precision and viewing-angle bandwidth are far more forgiving
 
 ---
 
+## Running Part 2 on another machine
+
+`runner/` holds a portable launcher (`HoloForgeRunner.exe` on Windows, built by
+the "Build portable runner" Action, or `python runner/holorun.py` anywhere). It
+sets up its own Python and the right CUDA build of PyTorch inside this folder,
+spreads the simulation campaign across every GPU, and packs the results into a
+zip to carry back. See [`runner/README.md`](runner/README.md). The plan for the
+next revision is in [`part2/REVISION_V3_PROMPT.md`](part2/REVISION_V3_PROMPT.md).
+
 ## Quick start
 
 ```bash
