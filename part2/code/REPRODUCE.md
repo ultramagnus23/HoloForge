@@ -10,6 +10,8 @@ reaches a PDF.
 
 All commands run from `part2/code/`. On Windows set `PYTHONUTF8=1`.
 
+Figures only (all manuscript and supplement figures plus the gain-limits tables): `python reproduce_figures.py`.
+
 ## 0. Environment
 
 ```bash

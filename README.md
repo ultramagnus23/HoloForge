@@ -10,6 +10,30 @@ HoloForge models the full pipeline of a phase-only holographic display (Angular-
 
 ---
 
+## Part 2: where the gain disappears
+
+The gain below is media-in-the-loop (MIL) minus media-blind design (BSGD), in PSNR, from the committed simulation results. It is positive in 29 of 30 unslanted cells, but being positive is not the same as being useful:
+
+![MIL minus BSGD against spatial frequency, fringe slant and twin parameter error](part2/code/figures/paper/gain_limits.png)
+
+- **Spatial frequency:** from 4.19 rad/µm upward every cell is under 0.5 dB. One cell (4.19 rad/µm, contrast budget 2) is negative, and the 95% interval includes zero at 8.98 rad/µm for budgets 4 and 8. Overall 11 of 30 cells give a resolved gain of at least 0.5 dB.
+- **Fringe slant:** the gain is under 0.5 dB at 7.5° and above, at both spatial frequencies tested. It is not monotonic: it rises between 0° and 5° before falling.
+- **Wrong medium model:** errors of up to ±50% in one parameter keep the gain above 0.5 dB. Recording on a medium with 473% more Δn_max than designed for turns it into a 3.7 dB loss.
+
+The 0.5 dB line is a reading threshold chosen for this summary, not a statistical test. Full tables: [`part2/code/results/summary/GAIN_LIMITS.md`](part2/code/results/summary/GAIN_LIMITS.md). These are simulation results; no physical recording has been made.
+
+### Rebuild every Part 2 figure
+
+```bash
+cd part2/code
+pip install -r requirements.txt
+python reproduce_figures.py
+```
+
+This redraws every figure in the manuscript and supplement from the committed results, and fails if any figure the LaTeX includes was not rebuilt from real data. It does not rerun simulations; see [`REPRODUCE.md`](part2/code/REPRODUCE.md) for that.
+
+---
+
 ## What's built
 
 - **Wave-optics core** (`part1/code/core/waveoptics.py`) — Angular-Spectrum Method propagation and an iterative **Gerchberg-Saxton** phase-retrieval solver.
