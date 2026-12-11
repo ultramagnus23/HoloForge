@@ -358,9 +358,10 @@ def cmd_campaign(args) -> int:
 def cmd_fits(args) -> int:
     py = need_env()
     scripts = ["experiments/fit_literature_curves.py", "experiments/fit_twin_holdout.py"]
-    extra = CODE / "experiments" / "fit_multidataset.py"
-    if extra.exists():
-        scripts.append(str(extra.relative_to(CODE)))
+    for name in ("fit_multidataset.py", "predict_cross_k.py", "fit_reciprocity.py"):
+        extra = CODE / "experiments" / name
+        if extra.exists():
+            scripts.append(str(extra.relative_to(CODE)))
     for s in scripts:
         rc = run([py, s], cwd=CODE, env=child_env())
         if rc:

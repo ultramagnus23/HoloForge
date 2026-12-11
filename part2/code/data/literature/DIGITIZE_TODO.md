@@ -147,10 +147,32 @@ y_units: dimensionless
 thickness_um: 97                  # layer thickness the source reports
 digitized_by: wpd-4.x             # or your name
 digitized_date: 2026-10-21
+data_kind: measurement            # measurement | table_transcription | model_output
 notes: >
   Anything that qualifies the points: log axis, read off a model curve rather
   than a measurement, uncertain geometry.
 ```
+
+Added for revision v3 (`experiments/fit_multidataset.py` enforces these):
+
+- `data_kind` is **required**. `model_output` series are never fitted; they
+  are scored against the fitted model as a labelled comparison only.
+- `digitized_by` naming an AI visual read is refused.
+- `geometry: unknown` is excluded until you check the PDF.
+- A CSV without a YAML is not loaded at all.
+- `x_quantity: intensity` (Zanutta Fig. 4) also needs
+  `dose_mJ_per_cm2: 42` and `intensity_definition: per_arm` (the figure plots
+  one writing arm) or `total`.
+- `x_quantity: spatial_frequency` (Gleeson Fig. 5, Tables 6 and 8) takes `x`
+  in lines/mm and needs `exposure_intensity_mW_per_cm2`; add
+  `exposure_time_s` only if the source states the exposure the saturated value
+  was read at (otherwise the model is run to its own plateau).
+- `x_quantity: dose` needs `exposure_intensity_mW_per_cm2` (time = dose / I).
+- Optional: `y_multiplier` (e.g. `1.0e-3` when the axis reads "n1 x 10^3"),
+  `fringe_visibility` (default 1.0 for equal beams).
+
+Transcribed D0 and non-local length values from Gleeson Tables 6 and 8 go in
+`published_parameters.yaml` (cross-check only), not in a CSV.
 
 The CSV keeps its current schema (`x,y,source_doi,figure_id,digitized_by,date`)
 so the existing fitters keep working. `x` and `y` stay in the source figure's

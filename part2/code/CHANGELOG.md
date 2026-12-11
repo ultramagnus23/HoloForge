@@ -1,5 +1,44 @@
 # Changelog
 
+## Revision v3, Optics Continuum transfer (in progress, branch `revision-v3`)
+
+Applied Optics rejected manuscript 622884 on 26 November 2026. The editor
+asked for practical data the reader can trust: more than one eye-digitized
+curve, no model output treated as data, and ideally a physical recording.
+The recording model's physics is unchanged. The changes so far are fitting
+and validation code; none of them changes a committed number yet.
+
+- `experiments/grating_kinetics.py` (new): `NPDDRecorder.forward`'s time
+  stepper in NumPy, over a batch of one-period grids, so that every series of
+  every spatial frequency (plus finite-difference Jacobian columns) integrates
+  in one call. It is the same model, not a new one: the tests require
+  agreement with `NPDDRecorder` to 1e-10 relative (observed 3e-15). The
+  reaction step is bounded at kappa*a^gamma*dt <= 0.02, which costs about
+  1.5% in dn1 against a step four times finer on a representative case.
+- Literature fits now take exposure time and intensity separately
+  (I(x) = a(1 + V cos Kx), a in mW/cm^2, t in s), where the pre-v3 fitters
+  mapped dose onto the model's time axis. With gamma = 1 the reaction stays
+  dose-reciprocal but diffusion does not, so the model is no longer exactly
+  reciprocal at constant dose. That matters for the reciprocity test (WP3)
+  and is reported there. The fringe visibility defaults to 1 (equal beams),
+  where the pre-v3 fitters used 0.9.
+- `experiments/fit_multidataset.py` (new, WP1): per-medium joint fit over
+  every CSV+YAML pair. Parameters are freed only where the data identifies
+  them (D0 and sigma need two or more spatial frequencies). The fit runs a
+  case-resampling bootstrap and saves the draws, writes an identifiability
+  report, and compares the fit against `published_parameters.yaml`. Model
+  output, AI visual reads, unknown geometry and CSVs without a YAML are
+  refused in code.
+- `experiments/predict_cross_k.py` (new, WP2): calibrate at K = 8.97 only,
+  predict the saturated n1 at every other K with a bootstrap band, with
+  D0/sigma held at the prior and (separately) at the published values.
+- `experiments/fit_reciprocity.py` (new, WP3): gamma = 1 against gamma
+  fitted on constant-dose data, the NRMSE cost of gamma = 1 per series, and
+  each model's own log-log intensity slope next to the data's.
+- `runner/holorun.py fits` runs all three when present.
+- `data/literature/DIGITIZE_TODO.md`: YAML schema gains a required
+  `data_kind` and the keys the new loader needs.
+
 ## Applied Optics submission (2026-10-21)
 
 JOSA A declined manuscript 620231 on 15 October 2026 at the editorial stage,

@@ -1,0 +1,37 @@
+# Independently published values of the two parameters a single-K growth curve
+# cannot identify (D0, sigma). Used by experiments/fit_multidataset.py to
+# compare against the fitted values, and by experiments/predict_cross_k.py as
+# the "published" hold. These are CROSS-CHECKS, never training data.
+#
+# Keys are configs/media/ file names. Units are converted by the scripts:
+#   D0:    cm^2/s | um^2/s | m^2/s
+#   sigma: nm | um, or kind: variance with nm^2 | um^2 (sigma = sqrt(variance))
+#
+# Only values read from a paper's text or a transcribed table go here.
+
+bayfol_hx_405nm.yaml:
+  - parameter: sigma
+    value: 85
+    units: nm^2
+    kind: variance
+    source: "Bruder, Faecke & Roelle, Polymers 9, 472 (2017), text accompanying Fig. 5"
+    note: "Bayfol HX, extracted from Dn1 against grating spacing"
+  - parameter: D0
+    value: 2.5e-10
+    units: cm^2/s
+    source: "Bruder, Faecke & Roelle, Polymers 9, 472 (2017)"
+    note: "D_ex, the value configs/media/bayfol_hx_405nm.yaml already carries"
+  # TODO (WP0, Chaitanya): transcribe Gleeson et al. 2011 Table 8 (BMS):
+  # one D0 entry per spatial frequency (Dm0, cm^2/s) and the non-local
+  # response length (nm; the paper's mean is 9.2 nm). Check whether the
+  # table gives a length or a variance and set `kind` accordingly.
+
+pva_aa_405nm.yaml:
+  - parameter: sigma
+    value: 3840
+    units: nm^2
+    kind: variance
+    source: "Bruder, Faecke & Roelle, Polymers 9, 472 (2017), text accompanying Fig. 5"
+    note: "acrylamide photopolymer in Bruder's comparison; not necessarily Gleeson's AA/PVA"
+  # TODO (WP0, Chaitanya): transcribe Gleeson et al. 2011 Table 6 (AA/PVA):
+  # Dm0 per spatial frequency and the non-local response (mean 61.3 nm).
