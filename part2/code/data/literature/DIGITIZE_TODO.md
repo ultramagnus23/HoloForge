@@ -1,5 +1,8 @@
 # Datasets to digitize for the Applied Optics multi-dataset validation
 
+**Fastest route: `WP0_CHECKLIST.md` and `python scripts/wp0.py`** (per-figure
+file names, prefilled YAMLs, validation on save, WP1 to WP3 preview).
+
 Status: **blocked on you.** Ground rule 2 of this revision is that literature
 data comes only from CSVs in this directory. Nothing below is in the repository
 yet, so the Phase 1a cross-dataset held-out validation cannot run until you

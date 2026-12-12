@@ -63,3 +63,6 @@ part2/code/logs/
 dist/
 build/
 *.spec
+
+# WP0 preview fits (scripts/wp0.py); canonical results are committed elsewhere
+part2/code/results/wp0_preview/

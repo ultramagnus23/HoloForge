@@ -129,6 +129,9 @@ def validate_meta(name: str, meta: dict) -> str | None:
     missing = [k for k in REQUIRED_KEYS if meta.get(k) in (None, "")]
     if missing:
         return f"YAML missing required keys {missing}"
+    todo = sorted(k for k, v in meta.items() if isinstance(v, str) and v.strip().upper().startswith("TODO"))
+    if todo:
+        return f"unresolved TODO values in {todo}"
     if any(mk in str(meta["digitized_by"]).lower() for mk in AI_READ_MARKERS):
         return ("digitized by an AI visual read; ground rules require "
                 "WebPlotDigitizer or a transcribed table")
@@ -157,8 +160,9 @@ def validate_meta(name: str, meta: dict) -> str | None:
     return None
 
 
-def load_series(directory: str = LITERATURE_DIR) -> tuple[list[Series], list[Excluded]]:
+def load_series(directory: str | None = None) -> tuple[list[Series], list[Excluded]]:
     """Every CSV+YAML pair in `directory` (not in subdirectories such as superseded/)."""
+    directory = directory or LITERATURE_DIR
     series, excluded = [], []
     for csv_path in sorted(glob.glob(os.path.join(directory, "*.csv"))):
         name = os.path.splitext(os.path.basename(csv_path))[0]
@@ -183,7 +187,18 @@ def load_series(directory: str = LITERATURE_DIR) -> tuple[list[Series], list[Exc
         series.append(Series(name=name, meta=meta, x=x[order], y=y[order],
                              K=_K_from_meta(meta) if meta["x_quantity"] != "spatial_frequency" else None,
                              medium_config=meta["medium_config"], kind=meta["data_kind"]))
-    return series, excluded
+    # A series marked `duplicate_of: <other>` (Gleeson Fig. 5 against Tables 6
+    # and 8) is the same quantity read a second way. It is never fitted while
+    # the other is present; scripts/wp0.py reports how well the two agree.
+    loaded = {s.name for s in series}
+    keep = []
+    for s in series:
+        dup = s.meta.get("duplicate_of")
+        if dup and dup in loaded:
+            excluded.append(Excluded(s.name, f"duplicate of {dup}; cross-check only"))
+        else:
+            keep.append(s)
+    return keep, excluded
 
 
 def load_medium_defaults(config_name: str) -> dict:

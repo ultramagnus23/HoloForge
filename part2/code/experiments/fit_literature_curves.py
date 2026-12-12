@@ -289,6 +289,14 @@ def main():
 
     reports = []
     for path in csv_paths:
+        # Pre-v3 fitter: only the sources it has a medium mapping for. The v3
+        # datasets (Gleeson, Zanutta) are fitted by fit_multidataset.py from
+        # their YAML; this filename-driven fitter would misread their axes.
+        prefix = os.path.basename(path).split("_")[0]
+        if prefix not in FILENAME_PREFIX_TO_CONFIG:
+            print(f"[fit_literature_curves] skipping {os.path.basename(path)} "
+                  f"(v3 dataset; see fit_multidataset.py)")
+            continue
         curve_type, K = infer_curve_type_and_K(path)
         if curve_type == "unknown" or K is None:
             print(f"[fit_literature_curves] SKIPPED {path}: could not infer curve "

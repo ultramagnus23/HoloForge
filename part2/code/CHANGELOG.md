@@ -36,6 +36,16 @@ and validation code; none of them changes a committed number yet.
   fitted on constant-dose data, the NRMSE cost of gamma = 1 per series, and
   each model's own log-log intensity slope next to the data's.
 - `runner/holorun.py fits` runs all three when present.
+- `scripts/wp0.py` (new) with `data/literature/WP0_CHECKLIST.md` and 16
+  prefilled YAMLs in `data/literature/templates/`: watches `inbox/` for
+  WebPlotDigitizer exports, writes the repository CSV and YAML, moves an old
+  AI-read CSV to `superseded/`, validates (unresolved TODOs, axis range,
+  missing y scale, the WP0 gate) and reruns a WP1 to WP3 preview into
+  `results/wp0_preview/`. Gleeson Fig. 5 is a cross-check of Tables 6 and 8
+  (`duplicate_of`), never fitted alongside them.
+- `experiments/fit_literature_curves.py` (pre-v3 fitter) now fits only the
+  Bruder and Hsieh files it has a medium mapping for, so the v3 datasets in
+  the same directory cannot leak into `results_literature_fit.json`.
 - `data/literature/DIGITIZE_TODO.md`: YAML schema gains a required
   `data_kind` and the keys the new loader needs.
 

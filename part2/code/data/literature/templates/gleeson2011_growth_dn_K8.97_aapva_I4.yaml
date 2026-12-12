@@ -1,0 +1,28 @@
+# Template for gleeson2011_growth_dn_K8.97_aapva_I4.csv. scripts/wp0.py copies it next to the CSV;
+# edit the copy in data/literature/, not this file. TODO values must be resolved.
+observable: dn1
+y_quantity: index_modulation
+y_units: dimensionless
+digitized_by: AUTO
+digitized_date: AUTO
+source_doi: 10.1364/OE.19.026325
+source_citation: Gleeson et al., Opt. Express 19(27), 26325-26342 (2011)
+figure: Fig. 3
+series: I0 = 4 mW/cm2 (green squares)
+medium: AA/PVA
+medium_config: pva_aa_405nm.yaml
+geometry: transmission_unslanted
+spatial_frequency_lines_per_mm: 1428
+K_rad_per_um: 8.97
+exposure_intensity_mW_per_cm2: 4.0
+x_quantity: exposure_time
+x_units: s
+y_multiplier: 'TODO: 1.0, or 1.0e-3 if the y axis reads n1 x 10^3'
+data_kind: measurement
+thickness_um: null
+expected_x_range: null
+expected_y_range:
+- 1.0e-05
+- 0.05
+notes: Section 4 records unslanted transmission gratings. Whether 4 mW/cm2 is the total or the per-beam
+  intensity is not recorded here; check the text.

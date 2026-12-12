@@ -55,6 +55,7 @@ def main(argv=None):
     ap.add_argument("--n-boot", type=int, default=500)
     ap.add_argument("--n-starts", type=int, default=6)
     ap.add_argument("--workers", type=int, default=None)
+    ap.add_argument("--out", default=OUT)
     args = ap.parse_args(argv)
     series, _ = fm.load_series()
     recip = [s for s in series if s.is_measurement and s.meta["x_quantity"] == "intensity"]
@@ -94,9 +95,9 @@ def main(argv=None):
                   f"{c['data_loglog_slope']:.3f}, model(gamma=1) {c['model_loglog_slope_gamma_1']:.3f}")
         print(f"  gamma = {summary['gamma_fit']:.3f}, 95% CI {gs['ci95']}")
         result["media"][mc] = dict(summary=summary, variants=variants)
-    with open(OUT, "w") as f:
+    with open(args.out, "w") as f:
         json.dump(result, f, indent=1)
-    print(f"wrote {os.path.relpath(OUT, fm.CODE)}")
+    print(f"wrote {os.path.relpath(args.out, fm.CODE)}")
     return result
 
 

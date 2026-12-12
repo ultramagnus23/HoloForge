@@ -1,0 +1,27 @@
+# Template for gleeson2011_satn1_sf_bms_table8.csv. scripts/wp0.py copies it next to the CSV;
+# edit the copy in data/literature/, not this file. TODO values must be resolved.
+observable: dn1
+y_quantity: index_modulation
+y_units: dimensionless
+digitized_by: AUTO
+digitized_date: AUTO
+source_doi: 10.1364/OE.19.026325
+source_citation: Gleeson et al., Opt. Express 19(27), 26325-26342 (2011)
+figure: Table 8
+series: column 1, values in square brackets (saturated n1)
+medium: BMS (Bayfol HX type)
+medium_config: bayfol_hx_405nm.yaml
+geometry: 'TODO: transmission_unslanted or reflection (see the Fig. 5 sentence on reflection geometries)'
+exposure_intensity_mW_per_cm2: 8.0
+x_quantity: spatial_frequency
+x_units: lines/mm
+y_multiplier: 1.0
+data_kind: table_transcription
+expected_x_range:
+- 400
+- 3100
+expected_y_range:
+- 1.0e-05
+- 0.05
+notes: 'Transcribed, not digitized: one row per spatial frequency, x in lines/mm. Read with care: Section
+  4.2.2 cites ''Table 6'' for a BMS value that is in Table 8.'

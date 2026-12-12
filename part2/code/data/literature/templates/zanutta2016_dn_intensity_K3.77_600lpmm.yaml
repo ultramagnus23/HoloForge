@@ -1,0 +1,31 @@
+# Template for zanutta2016_dn_intensity_K3.77_600lpmm.csv. scripts/wp0.py copies it next to the CSV;
+# edit the copy in data/literature/, not this file. TODO values must be resolved.
+observable: dn1
+y_quantity: index_modulation
+y_units: dimensionless
+digitized_by: AUTO
+digitized_date: AUTO
+source_doi: 10.1364/OME.6.000252
+source_citation: Zanutta et al., Opt. Mater. Express 6(1), 252-263 (2016)
+figure: Fig. 4
+series: 600 lines/mm
+medium: Bayfol HX (RGB)
+medium_config: bayfol_hx_405nm.yaml
+geometry: 'TODO: check the PDF (transmission_unslanted expected for these gratings)'
+spatial_frequency_lines_per_mm: 600
+K_rad_per_um: 3.77
+x_quantity: intensity
+x_units: mW/cm^2
+intensity_definition: per_arm
+dose_mJ_per_cm2: 42.0
+y_multiplier: 'TODO: 1.0, or the scale factor on the y axis label'
+thickness_um: 16.0
+data_kind: measurement
+expected_x_range:
+- 0.1
+- 25.0
+expected_y_range:
+- 1.0e-05
+- 0.1
+notes: x is the mean intensity of ONE writing arm (0.143 to 21.5 mW/cm2); total dose held at 42 mJ/cm2.
+  If the axis is logarithmic, calibrate it as log in WPD.

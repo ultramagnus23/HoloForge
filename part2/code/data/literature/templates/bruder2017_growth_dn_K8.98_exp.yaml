@@ -1,0 +1,29 @@
+# Template for bruder2017_growth_dn_K8.98_exp.csv. scripts/wp0.py copies it next to the CSV;
+# edit the copy in data/literature/, not this file. TODO values must be resolved.
+observable: dn1
+y_quantity: index_modulation
+y_units: dimensionless
+digitized_by: AUTO
+digitized_date: AUTO
+source_doi: 10.3390/polym9100472
+source_citation: Bruder, Faecke & Roelle, Polymers 9(10), 472 (2017)
+figure: Fig. 3
+series: Exp., red open squares, Pave = 19.2 mW/cm2
+medium: Bayfol HX
+medium_config: bayfol_hx_405nm.yaml
+geometry: reflection
+spatial_frequency_lines_per_mm: 1429
+K_rad_per_um: 8.98
+exposure_intensity_mW_per_cm2: 19.2
+x_quantity: dose
+x_units: mJ/cm^2
+y_multiplier: 1.0
+data_kind: measurement
+expected_x_range:
+- 0.08
+- 300
+expected_y_range:
+- 0.0
+- 0.03
+notes: 'Log x axis (E_ave, ticks 0.1 to 100): calibrate as log. y linear 0.000 to 0.030. Reflection-type
+  dosage response (configs/media/bayfol_hx_405nm.yaml). Ignore the dotted vertical line.'

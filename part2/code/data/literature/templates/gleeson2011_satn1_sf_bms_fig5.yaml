@@ -1,0 +1,27 @@
+# Template for gleeson2011_satn1_sf_bms_fig5.csv. scripts/wp0.py copies it next to the CSV;
+# edit the copy in data/literature/, not this file. TODO values must be resolved.
+observable: dn1
+y_quantity: index_modulation
+y_units: dimensionless
+digitized_by: AUTO
+digitized_date: AUTO
+source_doi: 10.1364/OE.19.026325
+source_citation: Gleeson et al., Opt. Express 19(27), 26325-26342 (2011)
+figure: Fig. 5
+series: BMS (Bayfol HX type) (blue dots)
+medium: BMS (Bayfol HX type)
+medium_config: bayfol_hx_405nm.yaml
+geometry: 'TODO: transmission_unslanted or reflection'
+exposure_intensity_mW_per_cm2: 8.0
+x_quantity: spatial_frequency
+x_units: lines/mm
+y_multiplier: 'TODO: 1.0, or 1.0e-3 if the y axis reads n1 x 10^3'
+data_kind: measurement
+duplicate_of: gleeson2011_satn1_sf_bms_table8
+expected_x_range:
+- 400
+- 3100
+expected_y_range:
+- 1.0e-05
+- 0.05
+notes: Same quantity as the table; the table is fitted, this is a digitizing-accuracy cross-check only.

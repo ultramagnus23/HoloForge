@@ -99,6 +99,7 @@ def main(argv=None):
     ap.add_argument("--n-boot", type=int, default=500)
     ap.add_argument("--n-starts", type=int, default=6)
     ap.add_argument("--workers", type=int, default=None)
+    ap.add_argument("--out", default=OUT)
     args = ap.parse_args(argv)
     series, excluded = fm.load_series()
     meas = [s for s in series if s.is_measurement]
@@ -138,9 +139,9 @@ def main(argv=None):
     if not result["media"]:
         print("[predict_cross_k] nothing to predict; WP0 data missing. Nothing written.")
         return result
-    with open(OUT, "w") as f:
+    with open(args.out, "w") as f:
         json.dump(result, f, indent=1)
-    print(f"wrote {os.path.relpath(OUT, fm.CODE)}")
+    print(f"wrote {os.path.relpath(args.out, fm.CODE)}")
     return result
 
 
