@@ -10,6 +10,7 @@ source_citation: Hsieh, Cheng & Chung, ACS Omega 7, 11770 (2022)
 figure: Fig. 2b
 series: the single red curve in panel (b)
 medium: PQ/PMMA
+fit_group: hsieh2022_pq_pmma
 medium_config: pq_pmma_405nm.yaml
 geometry: 'TODO: check the paper'
 spatial_frequency_lines_per_mm: 3968.9

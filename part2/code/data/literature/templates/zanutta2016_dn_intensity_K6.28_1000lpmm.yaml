@@ -10,6 +10,7 @@ source_citation: Zanutta et al., Opt. Mater. Express 6(1), 252-263 (2016)
 figure: Fig. 4
 series: 1000 lines/mm
 medium: Bayfol HX (RGB)
+fit_group: zanutta2016_bayfol_hx
 medium_config: bayfol_hx_405nm.yaml
 geometry: 'TODO: check the PDF (transmission_unslanted expected for these gratings)'
 spatial_frequency_lines_per_mm: 1000

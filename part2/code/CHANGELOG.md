@@ -8,6 +8,18 @@ curve, no model output treated as data, and ideally a physical recording.
 The recording model's physics is unchanged. The changes so far are fitting
 and validation code; none of them changes a committed number yet.
 
+- Risk counters (14 Dec 2026; full list in `part2/RISK_REGISTER.md`):
+  tier `L1` in `experiments/manifest.py` re-runs the three headline cells
+  with published D0 and sigma (summary: `analysis/literature_transport.py`);
+  `fit_group` per paper and material, so formulations that share a config
+  are never fitted as one; `--hold-published` for media whose transport the
+  data cannot identify; WP2 fallback across Zanutta's three frequencies if
+  the Gleeson tables are excluded, fixed before data;
+  `experiments/posterior_to_twin.py` converts WP1's physical parameters to
+  the twin's units at a stated operating dose; `experiments/
+  thin_grating_readout.py` extracts dn1 from measured orders where Kogelnik
+  does not hold; the WP5 plan gains an empirical lookup baseline and a power
+  check. No committed result changes.
 - WP5 recording, prepared (13 to 14 Dec 2026), no exposure yet:
   `docs/recording_protocol.md` (two-beam test of a model-based against a
   linear dose design, plus a physical cross-K prediction; pass and fail rules

@@ -21,6 +21,21 @@ fits`) writes the canonical results.
 Ground rule: only WPD exports and numbers typed from a published table go in
 the inbox. Never estimate a point by eye.
 
+## Fast path: the 9 exports that clear the gate
+
+The gate (6 measured series, 3 spatial frequencies, 2 media) does not need
+the Gleeson tables, Fig. 5 or the Bruder/Hsieh redos. Do these first:
+
+1. Gleeson Fig. 3, AA/PVA, three intensities (3 exports)
+2. Gleeson Fig. 4, BMS, three intensities (3 exports)
+3. Zanutta Fig. 4, 600, 1000 and 1400 lines/mm (3 exports)
+
+That is 9 measured series at K = 3.77, 6.28, 8.80 and 8.97, in three fit
+groups. WP1 and WP3 can run on it at once, and WP2 runs in its fallback mode
+(calibrate Zanutta at 1400 lines/mm, predict 600 and 1000) even if the Gleeson
+table column turns out to be a fit output. Then Tables 6 and 8 (which switch
+WP2 to the Gleeson test), then Fig. 5, then the Bruder/Hsieh redos.
+
 ## What is and is not verified below
 
 Optica's site served a bot check to automated fetches on 12 Dec 2026, so the

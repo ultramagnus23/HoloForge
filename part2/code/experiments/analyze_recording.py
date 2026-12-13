@@ -50,11 +50,13 @@ sys.path.insert(0, HERE)
 import numpy as np
 
 import fit_multidataset as fm
+import thin_grating_readout as tgr
 
 DATA_DIR = os.path.join(fm.CODE, "data", "recording")
 PLAN = os.path.join(fm.CODE, "results_recording_plan.json")
 OUT = os.path.join(fm.CODE, "results_recording.json")
 KOGELNIK_MIN_Q = 10.0
+ORDER_COLUMNS = {-2: "eta_m2", -1: "eta_m1", 0: "eta_0", 1: "eta_p1", 2: "eta_p2"}
 
 
 def kogelnik_dn1(eta: float, K: float, plan: dict) -> float:
@@ -84,8 +86,12 @@ def _read_csv(path):
         return list(csv.DictReader(f))
 
 
-def load_samples(data_dir: str, plan: dict) -> dict:
-    """sample_code -> key row plus mean dn1 over its readings."""
+def load_samples(data_dir: str, plan: dict, dn1_search_max: float = 0.05) -> dict:
+    """sample_code -> key row plus mean dn1 over its readings.
+
+    Per reading, dn1 comes from (in this order) a `dn1` column, the order
+    efficiencies `eta_m2 .. eta_p2` at normal incidence (thin-grating BPM
+    readout, any Q), or a Bragg-matched `eta` (Kogelnik, Q >= 10 only)."""
     key = {r["sample_code"]: r for r in _read_csv(os.path.join(data_dir, "sample_key.csv"))}
     readings: dict[str, list[float]] = {}
     for r in _read_csv(os.path.join(data_dir, "readings.csv")):
@@ -93,8 +99,13 @@ def load_samples(data_dir: str, plan: dict) -> dict:
         if code not in key:
             raise SystemExit(f"readings.csv names {code!r}, which is not in sample_key.csv")
         K = float(key[code]["K_rad_per_um"])
+        orders = {m: r.get(c) for m, c in ORDER_COLUMNS.items() if r.get(c) not in (None, "")}
         if r.get("dn1") not in (None, ""):
             v = float(r["dn1"])
+        elif orders:
+            v = tgr.dn1_from_orders({m: float(e) for m, e in orders.items()}, K,
+                                    float(plan["thickness_um"]), float(plan["readout_wavelength_um"]),
+                                    float(plan["n0"]), dn1_max=dn1_search_max)["dn1"]
         else:
             v = kogelnik_dn1(float(r["eta"]), K, plan)
         readings.setdefault(code, []).append(v)
@@ -118,8 +129,8 @@ def relative_measurement_error(samples: dict) -> float | None:
     return float(math.sqrt(np.mean(np.square(r)) / 2.0)) if r else None
 
 
-def design_pairs(samples: dict, plan: dict) -> list[dict]:
-    """One pair per (K, target, replicate) with both designs measured."""
+def design_pairs(samples: dict, plan: dict, other: str = "linear") -> list[dict]:
+    """One pair per (K, target, replicate) with MIL and `other` measured."""
     targets = {(round(d["K_rad_per_um"], 4), d["target_label"]): d["target_dn1"] for d in plan["designs"]}
     by = {}
     for s in samples.values():
@@ -129,13 +140,13 @@ def design_pairs(samples: dict, plan: dict) -> list[dict]:
         by.setdefault(k, {})[s["design"]] = s["dn1"]
     pairs = []
     for (K, label, rep), d in sorted(by.items()):
-        if "mil" not in d or "linear" not in d:
+        if "mil" not in d or other not in d:
             continue
         t = targets[(K, label)]
-        mm, ml = abs(d["mil"] - t) / t, abs(d["linear"] - t) / t
+        mm, ml = abs(d["mil"] - t) / t, abs(d[other] - t) / t
         pairs.append(dict(K_rad_per_um=K, target_label=label, replicate=rep, target_dn1=t,
-                          dn1_mil=d["mil"], dn1_linear=d["linear"], miss_mil=mm, miss_linear=ml,
-                          mil_wins=bool(mm < ml)))
+                          other=other, dn1_mil=d["mil"], dn1_other=d[other], miss_mil=mm,
+                          miss_linear=ml, miss_other=ml, mil_wins=bool(mm < ml)))
     return pairs
 
 
@@ -225,8 +236,26 @@ def reciprocity(samples: dict, plan: dict) -> dict | None:
                 note="input to WP3; no pass/fail threshold")
 
 
+def secondary_lookup(pairs: list[dict], K2: float) -> dict:
+    """MIL against the empirical lookup curve. At K1 the lookup is the data, so
+    a tie is expected (reported, no verdict). At K2 the model's spatial-
+    frequency dependence is what could help: supports if the one-sided sign
+    test gives p <= 0.05 (6 of 6 pairs), against if MIL wins half or fewer."""
+    k2 = [p for p in pairs if abs(p["K_rad_per_um"] - K2) < 1e-3]
+    k1 = [p for p in pairs if abs(p["K_rad_per_um"] - K2) >= 1e-3]
+    n, w = len(k2), sum(p["mil_wins"] for p in k2)
+    pval = sign_test_p(w, n) if n else float("nan")
+    verdict = ("no data" if n == 0 else "supports" if pval <= 0.05 else
+               "against" if w <= n / 2 else "inconclusive")
+    return dict(K2=dict(n_pairs=n, mil_wins=w, sign_test_p=pval, verdict=verdict),
+                K1=dict(n_pairs=len(k1), mil_wins=sum(p["mil_wins"] for p in k1),
+                        note="lookup is the K1 calibration data itself; a tie is expected"),
+                pairs=pairs)
+
+
 def analyze(plan: dict, data_dir: str) -> dict:
-    samples = load_samples(data_dir, plan["plan"])
+    tmax = max(d["target_dn1"] for d in plan["designs"])
+    samples = load_samples(data_dir, plan["plan"], dn1_search_max=3.0 * tmax)
     s_rel = relative_measurement_error(samples)
     pairs = design_pairs(samples, plan)
     control = plan["plan"].get("control_label", "low")
@@ -243,11 +272,15 @@ def analyze(plan: dict, data_dir: str) -> dict:
                excluded=[dict(sample_code=c, reason=s.get("exclusion_reason"))
                          for c, s in samples.items() if s["excluded"]],
                primary=primary, control=control_check(ctrl), pairs=pairs, cross_k=ck,
+               secondary_lookup=secondary_lookup(design_pairs(samples, plan, other="lookup"),
+                                                 float(plan["K2_rad_per_um"])),
                reciprocity=reciprocity(samples, plan))
     out["macros"] = dict(RecMILWins=primary["mil_wins"], RecNPairs=primary["n_pairs"],
                          RecVerdict=primary["verdict"],
                          RecCrossKFracInside=ck.get("frac_inside"),
-                         RecCrossKMedErr=ck.get("median_rel_error"), RecCrossKVerdict=ck["verdict"])
+                         RecCrossKMedErr=ck.get("median_rel_error"), RecCrossKVerdict=ck["verdict"],
+                         RecLookupWinsKTwo=out["secondary_lookup"]["K2"]["mil_wins"],
+                         RecLookupVerdict=out["secondary_lookup"]["K2"]["verdict"])
     return out
 
 

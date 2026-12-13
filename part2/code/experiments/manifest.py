@@ -662,6 +662,50 @@ def build_V3_jobs() -> list[dict]:
     return []
 
 
+# L1 (v3 risk audit, 14 Dec 2026): the headline cells re-run with the
+# transport parameters (D0, sigma) at published values instead of the
+# illustrative nominal ones (D0 = 0.1 um^2/s and sigma = 0.08 um sit outside
+# the ranges the manuscript cites). Both arms are re-optimized on each
+# medium, so this answers "does the gain exist for a medium with published
+# transport", not "how robust is a nominal design". kappa, dn_max and
+# k_bleach stay nominal: they are in the twin's normalized units and only WP1
+# can calibrate them (WP4 then replaces this tier with posterior draws).
+L1_MEDIA = {
+    # Bruder, Faecke & Roelle, Polymers 9, 472 (2017): D_ex 2.5e-10 cm^2/s,
+    # sigma^2 = 85 nm^2 (the values configs/media/bayfol_hx_405nm.yaml carries)
+    "bayfol_published": dict(D0=0.025, sigma=0.0092),
+    # AA/PVA: D0 1e-10 cm^2/s as the manuscript's Table 1 cites
+    # (sheridan2012reply); sigma^2 = 3840 nm^2 (Bruder 2017, acrylamide), close
+    # to Gleeson et al. 2011's AA/PVA mean of 61.3 nm. TODO(WP0): replace by
+    # the Gleeson Table 6 values once transcribed.
+    "aapva_published": dict(D0=0.01, sigma=0.062),
+}
+# (K rad/um via period in px at dx = 0.05 um, budget): the three cells that
+# carry the abstract's largest-gain numbers (MaxGainK{Two,Four,Eight}X).
+L1_CELLS_PERIOD_PX = [(48, 2.0), (64, 4.0), (48, 8.0)]
+L1_METHODS = ["BSGD", "MIL", "GPC", "SAT"]
+
+
+def build_L1_jobs(n_x: int = 1024, n_iters: int = 800, converge_tol: float = 1e-4,
+                  seeds=None) -> list[dict]:
+    seeds = seeds if seeds is not None else [0]
+    dx = 51.2 / n_x
+    jobs = []
+    for name, transport in L1_MEDIA.items():
+        medium = dict(DEFAULT_MEDIUM, **transport)
+        for period_px, budget in L1_CELLS_PERIOD_PX:
+            K = K_from_period_exact(period_px, dx)
+            config = dict(n_x=n_x, dx=dx, lam_um=0.405, n_iters=n_iters,
+                          converge_tol=converge_tol, contrast_cap=budget,
+                          dose_budget=1.0, medium=medium,
+                          target=_bars_target_spec(period_px), K_nominal=K,
+                          arm="iteration_matched", transport_source=name)
+            for method_id in L1_METHODS:
+                for seed in (seeds if method_id != "GPC" else [0]):
+                    jobs.append(_job("L1", method_id, seed, config))
+    return jobs
+
+
 def build_all_jobs(n_x: int = 1024, n_iters: int = 800, converge_tol: float = 1e-4) -> list[dict]:
     """M1/M2/S1/S2 only -- the execution-ready tiers. V1/V2/V3 are
     excluded (V1/V2 have no runner yet; V3 runs via a separate script)."""
@@ -679,6 +723,7 @@ BUILDERS = {
     "S2": build_S2_jobs, "S2R": build_S2R_jobs,
     "S4": build_S4_jobs, "S5": build_S5_jobs,
     "NZ": build_NZ_jobs, "NZ_1024": build_NZ1024_jobs, "NZ0": build_NZ0_jobs, "S8": build_S8_jobs,
+    "L1": build_L1_jobs,
 }
 
 VALIDATION_BUILDERS = {"V1": build_V1_jobs, "V2": build_V2_jobs, "V3": build_V3_jobs}

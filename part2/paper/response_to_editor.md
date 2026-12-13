@@ -163,6 +163,12 @@ new:
   diffusivity outside the literature ranges it cited. The revision uses
   fitted values, and [[the gain survives / shrinks to ... / vanishes for
   ...]].
+- Independently of the fit, the three headline cells were re-run with
+  published transport parameters (Bayfol HX and AA/PVA): MIL - BSGD is
+  [[L1 numbers]] dB against [[nominal]] dB, with the stronger GPC and SAT
+  baselines alongside ([[Supplement section]]). The mechanism ablation
+  already showed the gain at Bc = 2 survives removing diffusion or
+  non-locality entirely ([[Table ...]]).
 
 ## What the new evidence does not support
 

@@ -24,6 +24,8 @@ linear_fit_points: 3             # lowest-dose K1 points the linear design's slo
 replicates: 2                    # each test exposure made twice
 control_label: low
 control_tolerance_rel: 0.10      # flag a control target where the designs already differ by more
+expected_measurement_error_rel: 0.05   # FIX from the test strip: power check flags weaker targets
+fit_group: null                  # the fit group of the Step 1 fit (default: medium_config)
 targets:                         # relative to the model's dn1 at that K, V = 1, largest dose
   low:  {fraction_of_max: 0.2}   # FIX after the test strip: must sit in the linear regime
   mid:  {fraction_of_max: 0.5}

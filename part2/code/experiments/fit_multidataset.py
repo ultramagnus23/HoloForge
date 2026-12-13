@@ -128,6 +128,15 @@ class Series:
     def is_measurement(self) -> bool:
         return self.kind in ("measurement", "table_transcription")
 
+    @property
+    def group(self) -> str:
+        """What is fitted jointly. Defaults to the medium config, but series
+        from different formulations that share a config (Gleeson 2011's BMS
+        material and Zanutta 2016's Bayfol HX both map to bayfol_hx_405nm)
+        carry their own `fit_group`, so one parameter set is never forced on
+        two materials."""
+        return str(self.meta.get("fit_group") or self.medium_config)
+
 
 @dataclass
 class Excluded:
@@ -646,6 +655,17 @@ def compare_published(medium_config: str, boot_summary: dict, params: dict) -> l
     return out
 
 
+def published_hold(medium_config: str) -> dict | None:
+    """Geometric mean of the transcribed D0 and sigma values, in model units,
+    or None if either is missing."""
+    vals = {}
+    for r in compare_published(medium_config, {}, {}):
+        vals.setdefault(r["parameter"], []).append(r["published"])
+    if "D0" not in vals or "sigma" not in vals:
+        return None
+    return {k: float(np.exp(np.mean(np.log(v)))) for k, v in vals.items()}
+
+
 # --------------------------------------------------------------------------
 # Driver
 # --------------------------------------------------------------------------
@@ -707,7 +727,10 @@ def main(argv=None):
     ap.add_argument("--n-starts", type=int, default=8)
     ap.add_argument("--workers", type=int, default=None)
     ap.add_argument("--free", default=None, help="comma list; default: what the data identifies")
-    ap.add_argument("--medium", default=None, help="only this medium_config")
+    ap.add_argument("--medium", default=None, help="only this fit group (default: the medium config)")
+    ap.add_argument("--hold-published", action="store_true",
+                    help="hold D0 and sigma at published_parameters.yaml values where both exist "
+                         "(for a medium whose transport the data cannot identify); report both runs")
     ap.add_argument("--out", default=OUT_PATH)
     ap.add_argument("--data-dir", default=None,
                     help="folder of CSV+YAML pairs (default data/literature/; WP5 uses data/recording/series)")
@@ -728,13 +751,19 @@ def main(argv=None):
         return None
     by_medium: dict[str, list[Series]] = {}
     for s in series:
-        by_medium.setdefault(s.medium_config, []).append(s)
+        by_medium.setdefault(s.group, []).append(s)
+    for g, ss in by_medium.items():
+        configs = {s.medium_config for s in ss}
+        if len(configs) > 1:
+            raise SystemExit(f"fit group {g!r} mixes medium configs {sorted(configs)}; "
+                             "give the series distinct fit_group values")
     free = args.free.split(",") if args.free else None
     out = dict(script="experiments/fit_multidataset.py", git_commit=_git_commit(),
                n_boot=args.n_boot, bounds=BOUNDS, kinetics=dict(n_x_period=gk.N_X_PERIOD,
                max_rate_dt=gk.MAX_RATE_DT), intensity_reference_mW_per_cm2=1.0,
                excluded=[e.__dict__ for e in excluded],
-               datasets=[dict(name=s.name, medium_config=s.medium_config, data_kind=s.kind,
+               datasets=[dict(name=s.name, medium_config=s.medium_config, fit_group=s.group,
+                              data_kind=s.kind,
                               source_doi=s.meta["source_doi"], figure=s.meta["figure"],
                               geometry=s.meta["geometry"], digitized_by=s.meta["digitized_by"])
                          for s in series],
@@ -745,8 +774,16 @@ def main(argv=None):
         if not any(s.is_measurement for s in ss):
             print(f"[{mc}] only model-output series; skipped")
             continue
-        out["media"][mc] = fit_medium(ss, mc, free, args.n_boot, args.n_starts, args.workers,
-                                      sys_intensity=args.sys_intensity, sys_yscale=args.sys_yscale)
+        cfg = ss[0].medium_config
+        fixed, f = None, free
+        if args.hold_published:
+            fixed = published_hold(cfg)
+            if fixed:
+                f = [p for p in (free or default_free(ss)) if p not in fixed]
+        out["media"][mc] = fit_medium(ss, cfg, f, args.n_boot, args.n_starts, args.workers,
+                                      fixed=fixed, sys_intensity=args.sys_intensity,
+                                      sys_yscale=args.sys_yscale)
+        out["media"][mc].update(fit_group=mc, held_at_published=fixed)
     with open(args.out, "w") as f:
         json.dump(out, f, indent=1)
     print(f"wrote {os.path.relpath(args.out, CODE)}")

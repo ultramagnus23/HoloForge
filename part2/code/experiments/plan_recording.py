@@ -119,6 +119,26 @@ def linear_slope(series: fm.Series, n_points: int) -> dict:
     return dict(slope_dn1_per_mJ_cm2=slope, points_used=[[float(a), float(b)] for a, b in zip(x, y)])
 
 
+def lookup_dose(series: fm.Series, target: float) -> dict:
+    """The empirical design: read the dose for `target` straight off the
+    measured K1 calibration curve (monotone envelope, linear interpolation),
+    with no model at all. At K1 it should match MIL (it is the data); at K2 it
+    ignores the spatial-frequency dependence, which is what the model adds."""
+    order = np.argsort(series.x)
+    x, y = series.x[order], np.maximum.accumulate(series.y[order])
+    inside = bool(y[0] <= target <= y[-1])
+    if target >= y[-1]:
+        dose = float(x[-1])
+    else:
+        j = int(np.searchsorted(y, target))
+        if j == 0:
+            dose = float(target / y[0] * x[0])          # below the first point: through the origin
+        else:
+            x0, x1, y0, y1 = x[j - 1], x[j], y[j - 1], y[j]
+            dose = float(x0 + (target - y0) * (x1 - x0) / max(y1 - y0, 1e-300))
+    return dict(dose_mJ_cm2=dose, inside_calibration_range=inside)
+
+
 def first_max_dn1(K: float, plan: dict) -> float:
     """Largest dn1 whose Bragg-matched efficiency is still on the rising branch,
     eta = sin^2(pi dn1 T / (lambda cos theta_B)) < 1 (two-wave theory at the
@@ -197,7 +217,7 @@ def is_committed(path: str) -> bool:
 
 def make_plan(fit: dict, plan: dict, series_dir: str | None = None,
               max_draws: int | None = 200) -> dict:
-    mc = plan["medium_config"]
+    mc = plan.get("fit_group") or plan["medium_config"]
     if mc not in fit.get("media", {}):
         raise SystemExit(f"fit JSON has no medium {mc!r}; run fit_multidataset.py on the "
                          f"Step 1 calibration series first")
@@ -216,7 +236,7 @@ def make_plan(fit: dict, plan: dict, series_dir: str | None = None,
     lin = linear_slope(cal[0], int(plan.get("linear_fit_points", 3)))
 
     out = dict(script="experiments/plan_recording.py", git_commit=fm._git_commit(),
-               medium_config=mc, n_posterior_draws=len(sets), intensity_total_mW_cm2=I,
+               fit_group=mc, n_posterior_draws=len(sets), intensity_total_mW_cm2=I,
                readout="after_cure" if cure else "real_time", dark_time_s=dark,
                K1_rad_per_um=K1, K2_rad_per_um=K2, linear_calibration=lin,
                plan=plan, checks=[])
@@ -239,10 +259,24 @@ def make_plan(fit: dict, plan: dict, series_dir: str | None = None,
                                  f"efficiency maximum ({limit:.3g}); lower it in the plan")
             m = mil_design(K, t, sets, plan, I, cure, dark)
             lin_dose = t / lin["slope_dn1_per_mJ_cm2"]
+            look = lookup_dose(cal[0], t)
             entry = dict(K_rad_per_um=K, target_label=label, target_dn1=t,
                          first_max_dn1=limit,
                          mil=describe(K, m["dose_mJ_cm2"], m["visibility"], t, base, sets, I, cure, dark),
-                         linear=describe(K, lin_dose, 1.0, t, base, sets, I, cure, dark))
+                         linear=describe(K, lin_dose, 1.0, t, base, sets, I, cure, dark),
+                         lookup=dict(describe(K, look["dose_mJ_cm2"], 1.0, t, base, sets, I, cure, dark),
+                                     inside_calibration_range=look["inside_calibration_range"]))
+            # Power check: can the readout tell the designs apart? Predicted
+            # difference in miss against twice the expected measurement error.
+            err = float(plan.get("expected_measurement_error_rel", 0.05))
+            for other in ("linear", "lookup"):
+                diff = abs(entry[other]["predicted_rel_miss"] - entry["mil"]["predicted_rel_miss"])
+                entry[f"discriminable_vs_{other}"] = bool(diff > 2.0 * err)
+            if label != plan.get("control_label", "low") and not entry["discriminable_vs_linear"]:
+                out["checks"].append(
+                    f"underpowered: at K={K}, target '{label}', the model predicts MIL and linear "
+                    f"misses that differ by less than twice the expected measurement error "
+                    f"({2 * err:.0%}); move the target or reduce the error before the tag")
             out["designs"].append(entry)
             if label == plan.get("control_label", "low") and \
                     abs(entry["linear"]["predicted_rel_miss"] - entry["mil"]["predicted_rel_miss"]) > tol:

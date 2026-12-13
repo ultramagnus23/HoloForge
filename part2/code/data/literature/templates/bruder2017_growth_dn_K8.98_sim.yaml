@@ -10,6 +10,7 @@ source_citation: Bruder, Faecke & Roelle, Polymers 9(10), 472 (2017)
 figure: Fig. 3
 series: Simul., grey filled circles, Pave = 16.7 mW/cm2
 medium: Bayfol HX
+fit_group: bruder2017_bayfol_hx
 medium_config: bayfol_hx_405nm.yaml
 geometry: reflection
 spatial_frequency_lines_per_mm: 1429

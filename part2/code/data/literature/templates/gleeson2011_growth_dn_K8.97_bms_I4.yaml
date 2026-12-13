@@ -10,6 +10,7 @@ source_citation: Gleeson et al., Opt. Express 19(27), 26325-26342 (2011)
 figure: Fig. 4
 series: I0 = 4 mW/cm2 (green squares)
 medium: BMS (Bayfol HX type)
+fit_group: gleeson2011_bms
 medium_config: bayfol_hx_405nm.yaml
 geometry: transmission_unslanted
 spatial_frequency_lines_per_mm: 1428

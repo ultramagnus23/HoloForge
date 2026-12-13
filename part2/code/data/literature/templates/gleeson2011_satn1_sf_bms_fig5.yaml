@@ -10,6 +10,7 @@ source_citation: Gleeson et al., Opt. Express 19(27), 26325-26342 (2011)
 figure: Fig. 5
 series: BMS (Bayfol HX type) (blue dots)
 medium: BMS (Bayfol HX type)
+fit_group: gleeson2011_bms
 medium_config: bayfol_hx_405nm.yaml
 geometry: 'TODO: transmission_unslanted or reflection'
 exposure_intensity_mW_per_cm2: 8.0

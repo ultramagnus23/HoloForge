@@ -116,6 +116,11 @@ section 8) produces, and commits:
   - The **linear design (blind)** is the (E0, V = 1) that a linear dose
     response gives. Its slope is the initial slope of the Step 1 data at
     K1, the calibration a laboratory makes when it treats the film as linear.
+  - The **lookup design** is visibility 1 and the dose read straight off the
+    measured K1 calibration curve, with no model. At K1 it should tie with
+    MIL (it is the data). At K2 only the model knows how the response
+    changes with K, so this comparison asks whether the model adds anything
+    over the lab's own curve.
   - "Low" sits where the dose response is still linear, so the two designs
     should agree there: that pair is the control. "Mid" and "high" sit where
     the model predicts saturation and diffusion bend the response.
@@ -136,7 +141,8 @@ the paper.
 
 - **dn1 from efficiency.** At K2 and K3 use Kogelnik's lossless unslanted
   transmission result at Bragg, eta = sin^2(pi dn1 T / (lambda cos theta_B)).
-  At K1 use the multi-order beam-propagation readout (section 3).
+  At K1 measure orders -2 to +2 at normal incidence and use the multi-order
+  beam-propagation readout (`experiments/thin_grating_readout.py`).
 - **Measurement uncertainty.** Repeat every efficiency reading 3 times. The
   between-replicate spread of the twice-made exposures is the measurement
   error used below.
@@ -170,6 +176,17 @@ caveat.
 - **Counts against it:** fewer than 50% inside, or a median relative error
   beyond plus or minus 40%.
 - **Inconclusive:** anything in between.
+
+**Secondary endpoint: MIL against the lookup design at K2** (3 targets x 2
+replicates = 6 pairs). Supports the model adding information if MIL wins all
+6 (one-sided sign test p = 0.016). Against if MIL wins 3 or fewer. Otherwise
+inconclusive. At K1 the comparison is reported without a verdict (a tie is
+expected).
+
+**Power check (before the tag).** `plan_recording.py` flags every non-control
+target where the predicted misses of MIL and the linear design differ by less
+than twice the expected measurement error. A flagged target is moved before
+the tag, not after.
 
 **Reciprocity (Step 1, second intensity).** Report the measured dn1 ratio at
 equal dose against the gamma = 1 and fitted-gamma predictions. No pass or fail
@@ -210,10 +227,12 @@ Written and tested on a synthetic film (`tests/test_recording.py`, 13 Dec 2026):
   exclusion switches the primary rule to a one-sided sign test and is written
   into the result as a deviation.
 
-Still to write before the tag: the K1 dn1 extraction through the
-beam-propagation readout (`holomedia/diffraction.py`) for multi-order
-gratings. Until it exists, K1 readings must be entered as dn1, and
-`analyze_recording.py` refuses efficiency values where Klein-Cook Q < 10.
+- `experiments/thin_grating_readout.py` (14 Dec 2026): dn1 from the order
+  efficiencies of a thin or intermediate grating via the BPM readout,
+  checked against the Raman-Nath Bessel limit. `analyze_recording.py` uses it
+  when `readings.csv` has `eta_m2 .. eta_p2` columns, and still refuses a
+  Bragg `eta` where Klein-Cook Q < 10.
+- The lookup design and the power check (sections 4 and 6).
 
 ## 9. Tier B (only with a projection setup)
 

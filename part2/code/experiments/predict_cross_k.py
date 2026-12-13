@@ -20,6 +20,15 @@ K is flagged `in_training_K` and excluded from the held-out error.
 A failure at some K is a result: the JSON records where and by how much, and
 nothing here drops it.
 
+Fallback (fixed 14 Dec 2026, before any data): a fit group with no measured
+spatial-frequency series (for instance if the Gleeson table column turns out
+to be a fit output and is excluded) but with measured series at two or more
+spatial frequencies is tested ACROSS SERIES instead. It calibrates on the
+series whose K is nearest 8.97 rad/um and predicts every series at another K
+without refitting. For Zanutta 2016 that is: calibrate on 1400 lines/mm
+(K = 8.80), predict 600 and 1000 lines/mm. In that mode the calibration has
+no growth curve, so k_bleach is held at its config value.
+
 Usage: python experiments/predict_cross_k.py [--n-boot 500]
 Writes results_cross_k_prediction.json.
 """
@@ -43,15 +52,7 @@ TRAIN_K, K_TOL = 8.97, 0.1
 OUT = os.path.join(fm.CODE, "results_cross_k_prediction.json")
 
 
-def published_hold(medium_config: str) -> dict | None:
-    """Geometric mean of the transcribed D0 and sigma values, in model units."""
-    rows = fm.compare_published(medium_config, {}, {})
-    vals = {}
-    for r in rows:
-        vals.setdefault(r["parameter"], []).append(r["published"])
-    if "D0" not in vals or "sigma" not in vals:
-        return None
-    return {k: float(np.exp(np.mean(np.log(v)))) for k, v in vals.items()}
+published_hold = fm.published_hold
 
 
 def draw_param_sets(res: dict, max_n: int | None = None) -> list[dict]:
@@ -63,7 +64,7 @@ def draw_param_sets(res: dict, max_n: int | None = None) -> list[dict]:
     return [{**base, **dict(zip(free, np.exp(row)))} for row in logd]
 
 
-def predict(test: list[fm.Series], res: dict, chunk: int = 100) -> dict:
+def predict(test: list[fm.Series], res: dict, chunk: int = 100, train_K: float = TRAIN_K) -> dict:
     sets = draw_param_sets(res)
     point = fm.simulate(test, [res["params"] | res["fixed"]])[0]
     draws = []
@@ -73,15 +74,16 @@ def predict(test: list[fm.Series], res: dict, chunk: int = 100) -> dict:
     for js, s in enumerate(test):
         D = np.array([d[js] for d in draws])                    # (n_draws, n_points)
         lo, med, hi = np.quantile(D, [0.025, 0.5, 0.975], axis=0)
-        Ks = [2 * math.pi * x / 1000.0 for x in s.x]
+        sf = s.meta["x_quantity"] == "spatial_frequency"
+        Ks = [2 * math.pi * x / 1000.0 for x in s.x] if sf else [s.K] * len(s.x)
         pts = []
         for i, (K, y) in enumerate(zip(Ks, s.y)):
-            pts.append(dict(sf_lines_per_mm=float(s.x[i]), K=K, y=float(y),
+            pts.append(dict(x=float(s.x[i]), x_quantity=s.meta["x_quantity"], K=K, y=float(y),
                             pred=float(point[js][i]), pred_median=float(med[i]),
                             band95=[float(lo[i]), float(hi[i])],
                             rel_error=float((point[js][i] - y) / y),
                             inside_band=bool(lo[i] <= y <= hi[i]),
-                            in_training_K=abs(K - TRAIN_K) <= K_TOL))
+                            in_training_K=abs(K - train_K) <= K_TOL))
         held = [p for p in pts if not p["in_training_K"]]
         out.append(dict(name=s.name, figure=s.meta["figure"], geometry=s.meta["geometry"],
                         points=pts,
@@ -92,6 +94,26 @@ def predict(test: list[fm.Series], res: dict, chunk: int = 100) -> dict:
                         heldout_frac_inside_band=float(np.mean([p["inside_band"] for p in held]))
                         if held else None))
     return dict(series=out, n_draws=len(sets))
+
+
+def choose_train_test(grp: list[fm.Series]):
+    """(mode, train_K, train, test, free) for one fit group; see the module
+    docstring for the rule, which was fixed before any data existed."""
+    train = [s for s in grp if s.K is not None and abs(s.K - TRAIN_K) <= K_TOL
+             and s.meta["x_quantity"] in ("exposure_time", "dose")]
+    test = [s for s in grp if s.meta["x_quantity"] == "spatial_frequency"]
+    if train and test:
+        return "growth_to_spatial_frequency", TRAIN_K, train, test, ["kappa", "dn_max", "k_bleach"]
+    Ks = sorted({round(s.K, 2) for s in grp if s.K is not None})
+    if len(Ks) >= 2:
+        train_K = min(Ks, key=lambda k: abs(k - TRAIN_K))
+        train = [s for s in grp if s.K is not None and round(s.K, 2) == train_K]
+        test = [s for s in grp if s.K is not None and round(s.K, 2) != train_K]
+        free = ["kappa", "dn_max"]
+        if any(s.meta["x_quantity"] in ("exposure_time", "dose") for s in train):
+            free.append("k_bleach")
+        return "across_series_fallback", train_K, train, test, free
+    return "none", TRAIN_K, train, test, ["kappa", "dn_max", "k_bleach"]
 
 
 def main(argv=None):
@@ -105,28 +127,30 @@ def main(argv=None):
     meas = [s for s in series if s.is_measurement]
     result = dict(script="experiments/predict_cross_k.py", git_commit=fm._git_commit(),
                   train_K=TRAIN_K, n_boot=args.n_boot, media={}, missing=[])
-    for mc in sorted({s.medium_config for s in meas}):
-        train = [s for s in meas if s.medium_config == mc and s.K is not None
-                 and abs(s.K - TRAIN_K) <= K_TOL
-                 and s.meta["x_quantity"] in ("exposure_time", "dose")]
-        test = [s for s in meas if s.medium_config == mc
-                and s.meta["x_quantity"] == "spatial_frequency"]
+    for mc in sorted({s.group for s in meas}):
+        grp = [s for s in meas if s.group == mc]
+        cfg = grp[0].medium_config
+        mode, train_K, train, test, free = choose_train_test(grp)
         if not train or not test:
-            msg = (f"{mc}: needs measured growth curves at K={TRAIN_K} "
-                   f"(have {len(train)}) and a measured spatial-frequency series (have {len(test)})")
+            msg = (f"{mc}: needs measured growth curves at K={TRAIN_K} and a spatial-frequency "
+                   f"series, or measured series at two or more K (have train {len(train)}, "
+                   f"test {len(test)})")
             print(f"[predict_cross_k] {msg}")
             result["missing"].append(msg)
             continue
-        holds = {"prior": {k: fm.load_medium_defaults(mc)[k] for k in ("D0", "sigma")}}
-        pub = published_hold(mc)
+        holds = {"prior": {k: fm.load_medium_defaults(cfg)[k] for k in ("D0", "sigma")}}
+        pub = published_hold(cfg)
         if pub:
             holds["published"] = pub
-        result["media"][mc] = {}
+        result["media"][mc] = {"mode": mode, "train_K": train_K,
+                               "train_series": [s.name for s in train],
+                               "test_series": [s.name for s in test]}
         for hold_name, hold in holds.items():
-            print(f"[predict_cross_k] {mc}, D0/sigma held at {hold_name}: {hold}")
-            res = fm.fit_medium(train, mc, ["kappa", "dn_max", "k_bleach"], args.n_boot,
-                                args.n_starts, args.workers, fixed=hold)
-            pred = predict(test, res)
+            print(f"[predict_cross_k] {mc} ({mode}, train K={train_K}), D0/sigma held at "
+                  f"{hold_name}: {hold}")
+            res = fm.fit_medium(train, cfg, free, args.n_boot, args.n_starts, args.workers,
+                                fixed=hold)
+            pred = predict(test, res, train_K=train_K)
             for s in pred["series"]:
                 print(f"  {s['name']}: held-out NRMSE {s['heldout_nrmse']}, "
                       f"median |rel err| {s['heldout_median_abs_rel_error']}, "

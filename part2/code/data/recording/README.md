@@ -25,8 +25,9 @@ Order of commands:
 5. `python experiments/analyze_recording.py`
 
 `sample_key.csv` columns: `sample_code, kind (design|crossk|reciprocity),
-K_rad_per_um, target_label, design (mil|linear), replicate, dose_mJ_cm2,
+K_rad_per_um, target_label, design (mil|linear|lookup), replicate, dose_mJ_cm2,
 intensity_total_mW_cm2, excluded (0|1), exclusion_reason`.
-`readings.csv` columns: `sample_code, reading, dn1` or `sample_code, reading, eta`
-(eta only where Klein-Cook Q >= 10; thinner gratings need dn1 from the
-beam-propagation readout).
+`readings.csv` columns: `sample_code, reading` plus one of `dn1`; the order
+efficiencies `eta_m2, eta_m1, eta_0, eta_p1, eta_p2` at normal incidence (thin
+gratings, any Q); or a Bragg-matched `eta` (only where Klein-Cook Q >= 10).
+`design` in `sample_key.csv` is `mil`, `linear` or `lookup`.

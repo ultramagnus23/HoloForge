@@ -65,14 +65,15 @@ def main(argv=None):
         return None
     result = dict(script="experiments/fit_reciprocity.py", git_commit=fm._git_commit(),
                   n_boot=args.n_boot, media={})
-    for mc in sorted({s.medium_config for s in recip}):
-        ss = [s for s in recip if s.medium_config == mc]
+    for mc in sorted({s.group for s in recip}):
+        ss = [s for s in recip if s.group == mc]
+        cfg = ss[0].medium_config
         base_free = [f for f in fm.default_free(ss) if f != "gamma"]
         variants = {}
         for name, free, fixed in (("gamma_1", base_free, {"gamma": 1.0}),
                                   ("gamma_free", base_free + ["gamma"], None)):
             print(f"[fit_reciprocity] {mc}: {name}, free = {free}")
-            res = fm.fit_medium(ss, mc, free, args.n_boot, args.n_starts, args.workers,
+            res = fm.fit_medium(ss, cfg, free, args.n_boot, args.n_starts, args.workers,
                                 fixed=fixed)
             for s_out, s in zip(res["series"], ss):
                 s_out["data_loglog_slope"] = loglog_slope(s.x, s.y)
