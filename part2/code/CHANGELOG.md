@@ -8,6 +8,29 @@ curve, no model output treated as data, and ideally a physical recording.
 The recording model's physics is unchanged. The changes so far are fitting
 and validation code; none of them changes a committed number yet.
 
+- **Physics addition: after-cure readout** (audit, 13 Dec 2026). The
+  recording model stopped at the end of the exposure, but several literature
+  values (very likely Zanutta Fig. 4) are read after the post-exposure UV
+  cure. `grating_kinetics.after_cure_dn1` adds that readout: after the
+  exposure the remaining monomer diffuses in the dark at the network's mean
+  D for `dark_time_s` (default: until uniform), then the flood cure fixes it
+  in place (N += u) and dn = dn_max tanh(1.5 N) as before. Uniform polymer
+  under the tanh lowers dn1, so reading a cured value with the real-time
+  model overstates it. Used only where a YAML says `readout: after_cure`;
+  every literature YAML must now state its readout. The exposure stage, the
+  NPDDRecorder and every design-run number are unchanged. Checked against the
+  recorder's own final state to 1e-10 (tests/test_fit_multidataset.py). WP4
+  must decide whether design runs for a cured medium use it too.
+- **Whole-series systematics in the bootstrap** (audit, 13 Dec 2026). Case
+  resampling treated each digitized point as independent, which understates
+  the uncertainty from errors that shift a whole series. Each resample now
+  also draws a log-normal intensity-calibration factor per source paper
+  (default 10%, scales the model intensity, not the stated times or doses)
+  and a y-axis factor per source figure (default 5%, none for transcribed
+  tables). `--sys-intensity` and `--sys-yscale` set them, 0 turns them off,
+  and the values used are written to the results JSON. The point estimate is
+  unchanged; only the intervals widen. Set `--sys-yscale` from the Fig. 5
+  against Table agreement that scripts/wp0.py reports once those are in.
 - Intensity and dose definitions (audit, 13 Dec 2026): every literature
   YAML now states `intensity_definition: total | per_arm`, and every dose or
   constant-dose series `dose_definition`. `point_specs` converts both to the

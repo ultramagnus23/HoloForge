@@ -16,6 +16,7 @@ spatial_frequency_lines_per_mm: 1428
 K_rad_per_um: 8.97
 exposure_intensity_mW_per_cm2: 1.0
 intensity_definition: 'TODO: total or per_arm (is the stated intensity both beams together or one beam?)'
+readout: real_time
 x_quantity: exposure_time
 x_units: s
 y_multiplier: 'TODO: 1.0, or 1.0e-3 if the y axis reads n1 x 10^3'

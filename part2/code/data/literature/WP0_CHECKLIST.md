@@ -31,12 +31,16 @@ re-checked**, so those are left as `TODO` in the YAMLs, and the helper will not
 accept a file until you fill them from the PDF. The Bruder and Hsieh axis ranges
 are read from the figure images in `source_figures/` (tick labels only).
 
-Three fields are `TODO` in almost every YAML and are quick to settle from
+Four fields are `TODO` in almost every YAML and are quick to settle from
 the text, once per paper:
 
 - `intensity_definition` (`total` or `per_arm`): is the quoted intensity the
   two beams together or one beam? It changes the fitted kappa by 2x.
 - `dose_definition` (Bruder, Zanutta): the same question for the dose.
+- `readout` (Bruder, Zanutta, Gleeson tables and Fig. 5): `real_time` if dn
+  was monitored during exposure, `after_cure` if it was read off a sample
+  after the UV fixing step. If the text gives the delay before the cure, add
+  `dark_time_s`. The Gleeson growth curves and Hsieh are already `real_time`.
 - `n1_provenance` (Gleeson Tables 6, 8 and Fig. 5): is the saturated n1
   measured, or a parameter of the authors' own NPDD fit? If it is a fit
   output, set `data_kind: model_output` and it becomes a comparison only.

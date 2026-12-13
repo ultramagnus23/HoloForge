@@ -82,7 +82,7 @@ def test_legacy_ai_read_moved_to_superseded(lit):
     assert "claude" in (lit / "superseded" / f"{name}.csv").read_text()
     assert "claude" not in (lit / f"{name}.csv").read_text()
     assert _state(wp0.status(verbose=False), name)[0] == "INVALID"   # definitions still TODO
-    _edit(lit, name, intensity_definition="total", dose_definition="total")
+    _edit(lit, name, intensity_definition="total", dose_definition="total", readout="after_cure")
     assert _state(wp0.status(verbose=False), name)[0] == "ok"
 
 
@@ -93,7 +93,8 @@ def test_fig5_is_cross_check_against_table(lit):
     wp0.scan_inbox(wp0.templates(), {}, None)
     for n in (tab, fig):
         _edit(lit, n, geometry="transmission_unslanted", y_multiplier=1.0,
-              intensity_definition="total", n1_provenance="measured")
+              intensity_definition="total", n1_provenance="measured",
+              readout="real_time")
     st = wp0.status(verbose=False)
     assert _state(st, tab)[0] == "ok"
     s, notes = _state(st, fig)

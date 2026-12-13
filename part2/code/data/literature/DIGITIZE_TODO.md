@@ -169,6 +169,12 @@ Added for revision v3 (`experiments/fit_multidataset.py` enforces these):
 - `x_quantity: dose` and `x_quantity: intensity` also need
   `dose_definition: total | per_arm`, for the same reason.
 - `x_quantity: intensity` (Zanutta Fig. 4) also needs `dose_mJ_per_cm2: 42`.
+- Every series needs `readout: real_time | after_cure`: was dn measured
+  during exposure (real-time diffraction monitoring), or on a sample read
+  after the post-exposure UV cure? A cured readout is modelled as dark
+  diffusion for `dark_time_s` (optional; default: until uniform) followed by
+  fixing all remaining monomer in place. Each point of a cured dose series is
+  then its own sample.
 - Gleeson Tables 6 and 8 carry `n1_provenance`: say whether the saturated n1
   column is measured (from peak diffraction efficiency) or a parameter of the
   authors' own model fit. If it is a fit output, set `data_kind: model_output`.

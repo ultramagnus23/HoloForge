@@ -17,6 +17,7 @@ K_rad_per_um: 8.98
 exposure_intensity_mW_per_cm2: 19.2
 intensity_definition: 'TODO: total or per_arm (is the stated intensity both beams together or one beam?)'
 dose_definition: 'TODO: total or per_arm (is the stated dose both beams together or one beam?)'
+readout: 'TODO: real_time or after_cure (measured during exposure, or after the post-exposure UV cure?)'
 x_quantity: dose
 x_units: mJ/cm^2
 y_multiplier: 1.0

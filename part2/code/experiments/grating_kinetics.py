@@ -47,6 +47,8 @@ class Rows:
     sigma: np.ndarray
     k_bleach: np.ndarray
     alpha_D: np.ndarray
+    cure: np.ndarray | None = None       # bool: read out after a UV flood cure
+    dark_time: np.ndarray | None = None  # s of dark diffusion before the cure; inf = until uniform
 
     @property
     def B(self) -> int:
@@ -73,6 +75,9 @@ def integrate(rows: Rows, n_steps: int | None = None,
     Returns (t, dn1) with shapes (B, n_steps + 1): the time grid of each row and
     the first-harmonic index modulation amplitude 2 * <dn cos Kx> on it, with
     dn = dn_max * tanh(1.5 N) as in NPDDRecorder._index_map.
+
+    For rows with `cure` set, the LAST sample is replaced by the after-cure
+    value (`after_cure_dn1`); such rows must only be sampled at t_end.
     """
     B = rows.B
     n_steps = n_steps or n_steps_for(rows)
@@ -107,8 +112,36 @@ def integrate(rows: Rows, n_steps: int | None = None,
         u = np.fft.irfft(np.fft.rfft(u, axis=-1) * np.exp(-D_bar * k2 * dt), n=n_x, axis=-1)
         dn = dn_max * np.tanh(1.5 * N)
         dn1[:, s + 1] = np.abs(2.0 * np.mean(dn * cosK[None, :], axis=-1))
+    if rows.cure is not None and np.any(rows.cure):
+        c = np.asarray(rows.cure, bool)
+        dark = np.full(B, np.inf) if rows.dark_time is None else np.asarray(rows.dark_time, float)
+        dn1[c, -1] = after_cure_dn1(u[c], N[c], k2[c], D0[c], alpha_D[c], dn_max[c],
+                                    dark[c], cosK)
     t = dt * np.arange(n_steps + 1)[None, :]
     return t, dn1
+
+
+def after_cure_dn1(u, N, k2, D0, alpha_D, dn_max, dark_time, cosK) -> np.ndarray:
+    """dn1 after the exposure ends, the film sits in the dark, and a UV flood
+    fixes it.
+
+    Physics (v3 addition, see CHANGELOG): with the writing light off the
+    reaction stops in this model (F is proportional to I), but the remaining
+    monomer u keeps diffusing at the network's mean D for `dark_time`
+    seconds (inf: until uniform). The UV flood then polymerizes every
+    remaining monomer where it stands, N += u, and dn = dn_max tanh(1.5 N)
+    as during exposure. A uniform N added under the tanh lowers dn1, so
+    reading a cured sample with the real-time model overstates its dn1.
+    """
+    D_bar = (D0 * np.exp(-alpha_D * N)).mean(axis=-1, keepdims=True)
+    dark = np.asarray(dark_time, float)[:, None]
+    fin = np.isfinite(dark)
+    decay = np.where(fin, np.exp(-D_bar * k2 * np.where(fin, dark, 0.0)),
+                     (k2 == 0).astype(float))
+    u_dark = np.fft.irfft(np.fft.rfft(u, axis=-1) * decay, n=u.shape[-1], axis=-1)
+    N_fixed = N + np.clip(u_dark, 0.0, None)
+    dn = dn_max * np.tanh(1.5 * N_fixed)
+    return np.abs(2.0 * np.mean(dn * cosK[None, :], axis=-1))
 
 
 def sample(t: np.ndarray, dn1: np.ndarray, row: int, times) -> np.ndarray:

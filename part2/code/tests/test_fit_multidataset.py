@@ -32,7 +32,7 @@ def _meta(**kw):
              y_quantity="index_modulation", y_units="dimensionless",
              digitized_by="wpd-4.2", digitized_date="2026-12-11", data_kind="measurement",
              spatial_frequency_lines_per_mm=1428, exposure_intensity_mW_per_cm2=4.0,
-             intensity_definition="total", dose_definition="total")
+             intensity_definition="total", dose_definition="total", readout="real_time")
     m.update(kw)
     return m
 
@@ -62,6 +62,67 @@ def test_integrator_matches_npdd_recorder(gamma, k_bleach, V):
     dn = rec(a * (1 + V * torch.cos(K * x)))
     ref = float((2 * torch.mean(dn * torch.cos(K * x))).abs())
     assert abs(dn1[0, -1] - ref) <= 1e-10 * ref
+
+
+@pytest.mark.parametrize("dark", [0.0, 5.0, math.inf])
+def test_after_cure_matches_recorder_state_plus_flood_cure(dark):
+    """The cured readout is the recorder's own final state, diffused in the
+    dark for `dark` s at the network's mean D, then N += u."""
+    torch.set_default_dtype(torch.float64)
+    K, a, T, V = 8.97, 3.0, 20.0, 1.0
+    p = MediumParams(D0=0.02, sigma=0.03, kappa=0.1, gamma=1.0, dn_max=5e-3,
+                     k_bleach=0.2, alpha_D=1.0)          # strong bleaching leaves monomer
+    vals = (K, a, T, V, p.kappa, p.gamma, p.dn_max, p.D0, p.sigma, p.k_bleach, p.alpha_D)
+    rows = gk.Rows(*[np.array([v], float) for v in vals],
+                   cure=np.array([True]), dark_time=np.array([dark]))
+    n = gk.n_steps_for(rows)
+    _, cured = gk.integrate(rows, n)
+    lam, nx = 2 * math.pi / K, gk.N_X_PERIOD
+    rec = NPDDRecorder(nx, lam / nx, t_total=T, n_steps=n, params=p)
+    x = torch.arange(nx) * lam / nx
+    dn_rt, hist = rec(a * (1 + V * torch.cos(K * x)), return_history=True)
+    u, N = (h.numpy() for h in hist[-1])
+    assert u.mean() > 0.05                                # the cure has something to fix
+    Dbar = float(np.mean(p.D0 * np.exp(-p.alpha_D * N)))
+    kk = (K * np.fft.rfftfreq(nx, d=1.0 / nx)) ** 2
+    dec = (kk == 0).astype(float) if math.isinf(dark) else np.exp(-Dbar * kk * dark)
+    u_d = np.fft.irfft(np.fft.rfft(u) * dec, n=nx)
+    dn = p.dn_max * np.tanh(1.5 * (N + np.clip(u_d, 0, None)))
+    ref = abs(2 * np.mean(dn * np.cos(K * x.numpy())))
+    rt = float((2 * torch.mean(dn_rt * torch.cos(K * x))).abs())
+    assert abs(cured[0, -1] - ref) <= 1e-10 * ref
+    assert cured[0, -1] < rt                              # uniform polymer under tanh lowers dn1
+
+
+def test_after_cure_series_become_one_row_per_point_and_readout_required(tmp_path):
+    s = _series("c", [8.0, 16.0, 32.0], x_quantity="dose", exposure_intensity_mW_per_cm2=8.0,
+                readout="after_cure")
+    specs = fm.point_specs(s)
+    assert len(specs) == 3 and all(sp["cure"] and len(sp["times"]) == 1 for sp in specs)
+    assert np.allclose([sp["times"][0] for sp in specs], [1.0, 2.0, 4.0])
+    assert all(math.isinf(sp["dark_time"]) for sp in specs)
+    assert "readout" in fm.validate_meta("x", {k: v for k, v in _meta().items() if k != "readout"})
+
+
+def test_systematics_shared_per_paper_and_figure():
+    a1 = _series("a1", [1, 2, 3], figure="Fig. 3")
+    a2 = _series("a2", [1, 2, 3], figure="Fig. 3")
+    b = _series("b", [1, 2, 3], figure="Fig. 4")
+    tab = _series("t", [500, 1000], x_quantity="spatial_frequency", figure="Table 6",
+                  data_kind="table_transcription")
+    for s in (a1, a2, b):
+        s.y[:] = 1.0
+    tab.y[:] = 1.0
+    out, f = fm.perturb_series([a1, a2, b, tab], np.random.default_rng(3), 0.1, 0.05)
+    fI = [s.meta["_sys_intensity_factor"] for s in out]
+    assert len(set(fI)) == 1 and fI[0] != 1.0             # one paper, one intensity factor
+    assert out[0].y[0] == out[1].y[0] != out[2].y[0]       # one factor per figure
+    assert out[3].y[0] == 1.0                              # tables are not digitized
+    sp0 = fm.point_specs(a1)[0]
+    sp1 = fm.point_specs(out[0])[0]
+    assert np.isclose(sp1["a"], sp0["a"] * fI[0]) and np.allclose(sp1["times"], sp0["times"])
+    off, _ = fm.perturb_series([a1], np.random.default_rng(3), 0.0, 0.0)
+    assert off[0].meta["_sys_intensity_factor"] == 1.0 and off[0].y[0] == 1.0
 
 
 # ---------------------------------------------------------------- loader

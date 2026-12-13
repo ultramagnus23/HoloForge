@@ -15,6 +15,7 @@ geometry: 'TODO: check the PDF (transmission_unslanted expected for these gratin
 spatial_frequency_lines_per_mm: 1000
 K_rad_per_um: 6.28
 dose_definition: 'TODO: total or per_arm (is the stated dose both beams together or one beam?)'
+readout: 'TODO: real_time or after_cure (measured during exposure, or after the post-exposure UV cure?)'
 x_quantity: intensity
 x_units: mW/cm^2
 intensity_definition: per_arm

@@ -20,7 +20,13 @@ Ground rules enforced here rather than trusted:
   * a series whose YAML says `data_kind: model_output` is never fitted; it is
     scored against the fitted model as a labelled comparison only,
   * a series digitized by an AI visual read is refused,
-  * `geometry: unknown` is excluded until the geometry is checked in the PDF.
+  * `geometry: unknown` is excluded until the geometry is checked in the PDF,
+  * every YAML states whether its intensity and dose are per beam or total,
+    and whether dn was read in real time or after the UV cure (`readout`).
+
+The bootstrap also draws whole-series systematic errors (intensity
+calibration per paper, y-axis calibration per figure; SYS_INTENSITY and
+SYS_YSCALE below), so its intervals are not those of independent points.
 
 The forward model is the recorder's own time stepper on a one-period grid
 (experiments/grating_kinetics.py, checked against NPDDRecorder to round-off).
@@ -48,7 +54,7 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -74,6 +80,7 @@ REQUIRED_KEYS = [
 X_QUANTITIES = {"exposure_time", "dose", "intensity", "spatial_frequency"}
 GEOMETRIES = {"transmission_unslanted", "reflection", "unknown"}
 DATA_KINDS = {"measurement", "model_output", "table_transcription"}
+READOUTS = {"real_time", "after_cure"}
 AI_READ_MARKERS = ("claude", "visual-read", "visual_read", "gpt", "ai-read")
 
 PARAMS = ["kappa", "dn_max", "D0", "sigma", "k_bleach", "gamma"]
@@ -88,6 +95,19 @@ BOUNDS = {
 FIXED_FROM_CONFIG = ["alpha_D"]
 SAT_TIME_MULT, SAT_TIME_CAP = 50.0, 500.0
 START_SPREAD_DECADES = 1.0   # random multistart points: within this of the config value
+# Whole-series systematic errors drawn in each bootstrap resample (1-sigma,
+# relative, log-normal). Case resampling alone treats every digitized point
+# as independent, but the errors that dominate literature data move a whole
+# series at once:
+#   intensity  the source's intensity calibration, shared by every series of
+#              one paper (same setup); scales the model intensity, not the
+#              stated exposure times or doses.
+#   y scale    the digitizer's axis calibration, shared by every series read
+#              off one figure; zero for transcribed tables. Set it from the
+#              Fig. 5 against Tables 6/8 agreement that scripts/wp0.py reports.
+# 0 switches a term off. The values used are written to the results JSON.
+SYS_INTENSITY = 0.10
+SYS_YSCALE = 0.05
 
 
 # --------------------------------------------------------------------------
@@ -162,6 +182,12 @@ def validate_meta(name: str, meta: dict) -> str | None:
         return "needs intensity_definition: total | per_arm (is the stated intensity both beams or one?)"
     if xq in ("dose", "intensity") and meta.get("dose_definition") not in ("total", "per_arm"):
         return "needs dose_definition: total | per_arm (is the stated dose both beams or one?)"
+    # Real-time growth monitoring and a post-exposure UV-cured readout are
+    # different quantities (the cure adds uniform polymer under the tanh).
+    if meta.get("readout") not in READOUTS:
+        return f"needs readout: {' | '.join(sorted(READOUTS))} (measured during exposure, or after the UV cure?)"
+    if meta.get("dark_time_s") is not None and float(meta["dark_time_s"]) < 0:
+        return "dark_time_s must be >= 0"
     return None
 
 
@@ -234,6 +260,24 @@ def point_specs(s: Series) -> list[dict]:
     parameter-dependent plateau time), plus the indices of the points it
     produces.
     """
+    specs = _point_specs(s)
+    cure = s.meta.get("readout") == "after_cure"
+    dark = s.meta.get("dark_time_s")
+    dark = math.inf if dark is None else float(dark)
+    fsys = float(s.meta.get("_sys_intensity_factor", 1.0))   # bootstrap systematics only
+    if cure:
+        # A cured readout ends the exposure, so each point of a cured dose or
+        # time series is its own sample: one row per point, read at its t_end.
+        specs = [x for sp in specs for x in
+                 ([sp] if sp.get("times") is None or len(sp["times"]) == 1 else
+                  [dict(sp, times=np.array([t]), idx=[i]) for t, i in zip(sp["times"], sp["idx"])])]
+    for sp in specs:
+        sp["cure"], sp["dark_time"] = cure, dark
+        sp["a"] = sp["a"] * fsys
+    return specs
+
+
+def _point_specs(s: Series) -> list[dict]:
     m = s.meta
     V = float(m.get("fringe_visibility", 1.0))
     xq = m["x_quantity"]
@@ -280,7 +324,7 @@ def simulate(series: list[Series], param_sets: list[dict],
     (one per parameter set) of lists (one per series) of arrays.
     """
     specs = [point_specs(s) for s in series]
-    cols = {k: [] for k in ("K", "a", "t_end", "V", *PARAMS, "alpha_D")}
+    cols = {k: [] for k in ("K", "a", "t_end", "V", *PARAMS, "alpha_D", "cure", "dark_time")}
     layout = []                                   # (pset, series, spec, row, sample times)
     for ip, p in enumerate(param_sets):
         for js, spec_list in enumerate(specs):
@@ -295,11 +339,12 @@ def simulate(series: list[Series], param_sets: list[dict],
                 for k in PARAMS:
                     cols[k].append(p[k])
                 cols["alpha_D"].append(p["alpha_D"])
+                cols["cure"].append(bool(spec.get("cure"))); cols["dark_time"].append(spec.get("dark_time", math.inf))
     # Saturating rows need many more steps than growth rows; integrate the two
     # groups separately so growth rows do not pay for them. Every parameter
     # set of a group shares one call, so a Jacobian column never differs from
     # the base point in discretization.
-    allc = {k: np.asarray(v, dtype=float) for k, v in cols.items()}
+    allc = {k: np.asarray(v, dtype=bool if k == "cure" else float) for k, v in cols.items()}
     sat = np.array([bool(spec.get("saturate")) for _, _, spec, _, _ in layout])
     where = {}
     for group in (np.flatnonzero(~sat), np.flatnonzero(sat)):
@@ -314,7 +359,7 @@ def simulate(series: list[Series], param_sets: list[dict],
         t_r, dn1_r = where[r]
         vals = np.interp(times, t_r, dn1_r)
         out[ip][js][spec["idx"]] = vals
-        if spec.get("saturate"):
+        if spec.get("saturate") and not spec.get("cure"):    # cured value is not on the trajectory
             earlier = np.interp(0.8 * times, t_r, dn1_r)
             plateau.append(float(abs(vals[0] - earlier[0]) / max(abs(vals[0]), 1e-30)))
     if return_plateau:
@@ -443,11 +488,35 @@ def multistart_fit(series, base, free, n_starts=8, seed=0, max_nfev=60) -> dict:
 # Bootstrap (case resampling within each series)
 # --------------------------------------------------------------------------
 
+def perturb_series(series: list[Series], rng, sys_intensity: float, sys_yscale: float
+                   ) -> tuple[list[Series], dict]:
+    """One draw of the whole-series systematics (see SYS_INTENSITY above).
+
+    Intensity factors are shared per source paper, y-scale factors per source
+    figure; transcribed tables get no y-scale factor. Returns the perturbed
+    copies and the factors drawn.
+    """
+    fI, fY = {}, {}
+    out = []
+    for s in series:
+        paper = s.meta["source_doi"]
+        fig = (paper, s.meta["figure"])
+        if paper not in fI:
+            fI[paper] = float(np.exp(rng.normal(0.0, math.log1p(sys_intensity)))) if sys_intensity > 0 else 1.0
+        if fig not in fY:
+            fY[fig] = (float(np.exp(rng.normal(0.0, math.log1p(sys_yscale))))
+                       if sys_yscale > 0 and s.kind != "table_transcription" else 1.0)
+        out.append(replace(s, y=s.y * fY[fig],
+                           meta={**s.meta, "_sys_intensity_factor": fI[paper]}))
+    return out, dict(intensity=fI, y_scale={f"{a} {b}": v for (a, b), v in fY.items()})
+
+
 def _boot_worker(job):
-    series, base, free, theta0, seeds, max_nfev = job
+    series0, base, free, theta0, seeds, max_nfev, sys_I, sys_y = job
     out = []
     for seed in seeds:
         rng = np.random.default_rng(seed)
+        series, _ = perturb_series(series0, rng, sys_I, sys_y)
         weights = []
         for s in series:
             counts = np.bincount(rng.integers(0, len(s.y), len(s.y)), minlength=len(s.y))
@@ -460,7 +529,7 @@ def _boot_worker(job):
 
 
 def bootstrap(series, base, free, theta0, n_boot=1000, seed=12345, workers=None,
-              max_nfev=40) -> dict:
+              max_nfev=40, sys_intensity=None, sys_yscale=None) -> dict:
     """Case-resampling bootstrap, warm-started at the best fit.
 
     Each resample is refitted to convergence (max_nfev is a safety cap, and the
@@ -471,10 +540,13 @@ def bootstrap(series, base, free, theta0, n_boot=1000, seed=12345, workers=None,
     weight sqrt(k) in the residual vector, i.e. k in the squared cost), which
     is the same estimator as duplicating rows and keeps the batch shape fixed.
     """
+    sys_I = SYS_INTENSITY if sys_intensity is None else float(sys_intensity)
+    sys_y = SYS_YSCALE if sys_yscale is None else float(sys_yscale)
     seeds = np.random.default_rng(seed).integers(0, 2**31 - 1, n_boot)
     workers = workers or max(1, min(os.cpu_count() or 1, 14))
     chunks = [seeds[i::workers] for i in range(workers)]
-    jobs = [(series, base, free, np.asarray(theta0), c, max_nfev) for c in chunks if len(c)]
+    jobs = [(series, base, free, np.asarray(theta0), c, max_nfev, sys_I, sys_y)
+            for c in chunks if len(c)]
     results = []
     if workers == 1 or n_boot < 8:
         for j in jobs:
@@ -487,6 +559,8 @@ def bootstrap(series, base, free, theta0, n_boot=1000, seed=12345, workers=None,
                 results += res
     draws = np.array([r["theta"] for r in results])
     return dict(n_boot=len(results), free=free, log_draws=draws.tolist(),
+                systematics=dict(intensity_rel_sigma=sys_I, y_scale_rel_sigma=sys_y,
+                                 intensity_group="source_doi", y_scale_group="source_doi + figure"),
                 draws={n: np.exp(draws[:, i]).tolist() for i, n in enumerate(free)},
                 n_unconverged=int(sum(not r["success"] for r in results)),
                 n_hit_nfev_cap=int(sum(r["nfev"] >= max_nfev for r in results)))
@@ -578,7 +652,7 @@ def compare_published(medium_config: str, boot_summary: dict, params: dict) -> l
 
 def fit_medium(series: list[Series], medium_config: str, free: list[str] | None,
                n_boot: int, n_starts: int, workers: int | None, fixed: dict | None = None,
-               log=print) -> dict:
+               log=print, sys_intensity=None, sys_yscale=None) -> dict:
     meas = [s for s in series if s.is_measurement]
     comparisons = [s for s in series if not s.is_measurement]
     base = {**{k: 1.0 for k in PARAMS}, **load_medium_defaults(medium_config), **(fixed or {})}
@@ -604,7 +678,8 @@ def fit_medium(series: list[Series], medium_config: str, free: list[str] | None,
     shown = ", ".join(f"{k}={fit['params'][k]:.4g}" for k in free)
     log(f"  best fit {shown} ({time.time() - t0:.0f} s, {prob.n_evals} batched evaluations)")
     t0 = time.time()
-    boot = bootstrap(meas, base, free, fit["theta"], n_boot=n_boot, workers=workers)
+    boot = bootstrap(meas, base, free, fit["theta"], n_boot=n_boot, workers=workers,
+                     sys_intensity=sys_intensity, sys_yscale=sys_yscale)
     bsum = summarize_draws(boot)
     ident = identifiability(prob, fit["theta"], bsum, boot)
     log(f"  bootstrap {boot['n_boot']} resamples in {time.time() - t0:.0f} s; "
@@ -634,6 +709,10 @@ def main(argv=None):
     ap.add_argument("--free", default=None, help="comma list; default: what the data identifies")
     ap.add_argument("--medium", default=None, help="only this medium_config")
     ap.add_argument("--out", default=OUT_PATH)
+    ap.add_argument("--sys-intensity", type=float, default=SYS_INTENSITY,
+                    help="1-sigma relative intensity-calibration error per paper (0: off)")
+    ap.add_argument("--sys-yscale", type=float, default=SYS_YSCALE,
+                    help="1-sigma relative y-axis calibration error per figure (0: off)")
     args = ap.parse_args(argv)
 
     series, excluded = load_series()
@@ -662,7 +741,8 @@ def main(argv=None):
         if not any(s.is_measurement for s in ss):
             print(f"[{mc}] only model-output series; skipped")
             continue
-        out["media"][mc] = fit_medium(ss, mc, free, args.n_boot, args.n_starts, args.workers)
+        out["media"][mc] = fit_medium(ss, mc, free, args.n_boot, args.n_starts, args.workers,
+                                      sys_intensity=args.sys_intensity, sys_yscale=args.sys_yscale)
     with open(args.out, "w") as f:
         json.dump(out, f, indent=1)
     print(f"wrote {os.path.relpath(args.out, CODE)}")

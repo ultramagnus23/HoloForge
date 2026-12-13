@@ -16,6 +16,7 @@ spatial_frequency_lines_per_mm: 3968.9
 K_rad_per_um: 24.94
 exposure_intensity_mW_per_cm2: 'TODO: recording intensity from the paper'
 intensity_definition: 'TODO: total or per_arm (is the stated intensity both beams together or one beam?)'
+readout: real_time
 x_quantity: exposure_time
 x_units: s
 y_multiplier: 1.0
