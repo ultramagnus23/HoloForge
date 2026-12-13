@@ -8,6 +8,15 @@ curve, no model output treated as data, and ideally a physical recording.
 The recording model's physics is unchanged. The changes so far are fitting
 and validation code; none of them changes a committed number yet.
 
+- Intensity and dose definitions (audit, 13 Dec 2026): every literature
+  YAML now states `intensity_definition: total | per_arm`, and every dose or
+  constant-dose series `dose_definition`. `point_specs` converts both to the
+  total mean intensity and total dose the model uses. Before this only the
+  Zanutta intensity series carried a definition; a per-beam intensity on a
+  growth curve would have been read as the total, halving the model
+  intensity and doubling the fitted kappa. Gleeson Tables 6 and 8 also carry
+  `n1_provenance`, so a table column that is a fit output of the authors'
+  own model cannot enter as a measurement. No committed number changes.
 - `experiments/grating_kinetics.py` (new): `NPDDRecorder.forward`'s time
   stepper in NumPy, over a batch of one-period grids, so that every series of
   every spatial frequency (plus finite-difference Jacobian columns) integrates

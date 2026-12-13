@@ -13,6 +13,8 @@ medium: AA/PVA
 medium_config: pva_aa_405nm.yaml
 geometry: 'TODO: transmission_unslanted or reflection'
 exposure_intensity_mW_per_cm2: 8.0
+intensity_definition: 'TODO: total or per_arm (is the stated intensity both beams together or one beam?)'
+n1_provenance: 'TODO: is this n1 column measured (from the peak diffraction efficiency via Kogelnik) or a parameter of the authors'' own NPDD fit? If it is a fit output, set data_kind: model_output'
 x_quantity: spatial_frequency
 x_units: lines/mm
 y_multiplier: 'TODO: 1.0, or 1.0e-3 if the y axis reads n1 x 10^3'

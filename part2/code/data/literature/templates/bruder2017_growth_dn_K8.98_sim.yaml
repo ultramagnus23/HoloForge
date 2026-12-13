@@ -15,6 +15,8 @@ geometry: reflection
 spatial_frequency_lines_per_mm: 1429
 K_rad_per_um: 8.98
 exposure_intensity_mW_per_cm2: 16.7
+intensity_definition: 'TODO: total or per_arm (is the stated intensity both beams together or one beam?)'
+dose_definition: 'TODO: total or per_arm (is the stated dose both beams together or one beam?)'
 x_quantity: dose
 x_units: mJ/cm^2
 y_multiplier: 1.0

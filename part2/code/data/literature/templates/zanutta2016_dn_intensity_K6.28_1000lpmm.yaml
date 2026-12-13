@@ -14,6 +14,7 @@ medium_config: bayfol_hx_405nm.yaml
 geometry: 'TODO: check the PDF (transmission_unslanted expected for these gratings)'
 spatial_frequency_lines_per_mm: 1000
 K_rad_per_um: 6.28
+dose_definition: 'TODO: total or per_arm (is the stated dose both beams together or one beam?)'
 x_quantity: intensity
 x_units: mW/cm^2
 intensity_definition: per_arm

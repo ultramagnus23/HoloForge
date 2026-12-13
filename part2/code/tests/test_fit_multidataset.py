@@ -31,7 +31,8 @@ def _meta(**kw):
              geometry="transmission_unslanted", x_quantity="exposure_time", x_units="s",
              y_quantity="index_modulation", y_units="dimensionless",
              digitized_by="wpd-4.2", digitized_date="2026-12-11", data_kind="measurement",
-             spatial_frequency_lines_per_mm=1428, exposure_intensity_mW_per_cm2=4.0)
+             spatial_frequency_lines_per_mm=1428, exposure_intensity_mW_per_cm2=4.0,
+             intensity_definition="total", dose_definition="total")
     m.update(kw)
     return m
 
@@ -110,6 +111,17 @@ def test_point_specs_units():
     assert np.allclose([sp["times"][0] for sp in specs], [21.0, 2.1])  # t = dose / I_total
     s = _series("d", [8.0, 16.0], x_quantity="dose", exposure_intensity_mW_per_cm2=8.0)
     assert np.allclose(fm.point_specs(s)[0]["times"], [1.0, 2.0])
+    # per-beam intensity and per-beam dose: total intensity doubles, time does not change
+    s = _series("d2", [8.0, 16.0], x_quantity="dose", exposure_intensity_mW_per_cm2=8.0,
+                intensity_definition="per_arm", dose_definition="per_arm")
+    sp = fm.point_specs(s)[0]
+    assert sp["a"] == 16.0 and np.allclose(sp["times"], [1.0, 2.0])
+    # per-beam intensity, total dose: time halves
+    s = _series("d3", [8.0, 16.0], x_quantity="dose", exposure_intensity_mW_per_cm2=8.0,
+                intensity_definition="per_arm", dose_definition="total")
+    assert np.allclose(fm.point_specs(s)[0]["times"], [0.5, 1.0])
+    s = _series("g", [1.0, 5.0], intensity_definition="per_arm")
+    assert fm.point_specs(s)[0]["a"] == 8.0
     s = _series("k", [500, 3000], x_quantity="spatial_frequency")
     specs = fm.point_specs(s)
     assert np.allclose([sp["K"] for sp in specs], [math.pi, 6 * math.pi])

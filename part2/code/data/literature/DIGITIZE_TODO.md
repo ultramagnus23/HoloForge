@@ -163,9 +163,15 @@ Added for revision v3 (`experiments/fit_multidataset.py` enforces these):
 - `digitized_by` naming an AI visual read is refused.
 - `geometry: unknown` is excluded until you check the PDF.
 - A CSV without a YAML is not loaded at all.
-- `x_quantity: intensity` (Zanutta Fig. 4) also needs
-  `dose_mJ_per_cm2: 42` and `intensity_definition: per_arm` (the figure plots
-  one writing arm) or `total`.
+- Every series needs `intensity_definition: total | per_arm`: is the stated
+  intensity both beams together or one beam? A per-beam figure read as the
+  total halves the model's intensity and doubles the fitted kappa.
+- `x_quantity: dose` and `x_quantity: intensity` also need
+  `dose_definition: total | per_arm`, for the same reason.
+- `x_quantity: intensity` (Zanutta Fig. 4) also needs `dose_mJ_per_cm2: 42`.
+- Gleeson Tables 6 and 8 carry `n1_provenance`: say whether the saturated n1
+  column is measured (from peak diffraction efficiency) or a parameter of the
+  authors' own model fit. If it is a fit output, set `data_kind: model_output`.
 - `x_quantity: spatial_frequency` (Gleeson Fig. 5, Tables 6 and 8) takes `x`
   in lines/mm and needs `exposure_intensity_mW_per_cm2`; add
   `exposure_time_s` only if the source states the exposure the saturated value

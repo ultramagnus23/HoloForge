@@ -155,9 +155,19 @@ def validate_meta(name: str, meta: dict) -> str | None:
         return "needs exposure_intensity_mW_per_cm2"
     if xq == "intensity" and meta.get("dose_mJ_per_cm2") is None:
         return "constant-dose intensity series needs dose_mJ_per_cm2"
-    if xq == "intensity" and meta.get("intensity_definition") not in ("total", "per_arm"):
-        return "intensity series needs intensity_definition: total | per_arm"
+    # A per-beam figure read as the total halves `a` (and doubles kappa), so
+    # every series states which one its intensity is, and every dose series
+    # which one its dose is. Nothing defaults.
+    if meta.get("intensity_definition") not in ("total", "per_arm"):
+        return "needs intensity_definition: total | per_arm (is the stated intensity both beams or one?)"
+    if xq in ("dose", "intensity") and meta.get("dose_definition") not in ("total", "per_arm"):
+        return "needs dose_definition: total | per_arm (is the stated dose both beams or one?)"
     return None
+
+
+def _arm_factor(meta: dict, key: str) -> float:
+    """2 for a per-beam figure (two equal beams make the total), else 1."""
+    return 2.0 if meta.get(key) == "per_arm" else 1.0
 
 
 def load_series(directory: str | None = None) -> tuple[list[Series], list[Excluded]]:
@@ -227,20 +237,21 @@ def point_specs(s: Series) -> list[dict]:
     m = s.meta
     V = float(m.get("fringe_visibility", 1.0))
     xq = m["x_quantity"]
+    fI = _arm_factor(m, "intensity_definition")      # stated intensity -> total mean intensity
+    fD = _arm_factor(m, "dose_definition")           # stated dose -> total dose
     if xq == "exposure_time":
-        return [dict(K=s.K, a=float(m["exposure_intensity_mW_per_cm2"]), V=V,
+        return [dict(K=s.K, a=fI * float(m["exposure_intensity_mW_per_cm2"]), V=V,
                      times=s.x.copy(), idx=list(range(len(s.x))))]
     if xq == "dose":
-        I = float(m["exposure_intensity_mW_per_cm2"])
-        return [dict(K=s.K, a=I, V=V, times=_seconds_from_dose(s.x, I),
+        a = fI * float(m["exposure_intensity_mW_per_cm2"])
+        return [dict(K=s.K, a=a, V=V, times=_seconds_from_dose(fD * s.x, a),
                      idx=list(range(len(s.x))))]
     if xq == "intensity":
-        scale = 2.0 if m["intensity_definition"] == "per_arm" else 1.0
-        dose = float(m["dose_mJ_per_cm2"])
-        return [dict(K=s.K, a=scale * xi, V=V, times=np.array([dose / (scale * xi)]), idx=[i])
+        dose = fD * float(m["dose_mJ_per_cm2"])
+        return [dict(K=s.K, a=fI * xi, V=V, times=np.array([dose / (fI * xi)]), idx=[i])
                 for i, xi in enumerate(s.x)]
     if xq == "spatial_frequency":
-        I = float(m["exposure_intensity_mW_per_cm2"])
+        I = fI * float(m["exposure_intensity_mW_per_cm2"])
         t_fixed = m.get("exposure_time_s")
         return [dict(K=2.0 * math.pi * xi / 1000.0, a=I, V=V,
                      times=None if t_fixed is None else np.array([float(t_fixed)]),

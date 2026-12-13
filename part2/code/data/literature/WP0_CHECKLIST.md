@@ -31,6 +31,16 @@ re-checked**, so those are left as `TODO` in the YAMLs, and the helper will not
 accept a file until you fill them from the PDF. The Bruder and Hsieh axis ranges
 are read from the figure images in `source_figures/` (tick labels only).
 
+Three fields are `TODO` in almost every YAML and are quick to settle from
+the text, once per paper:
+
+- `intensity_definition` (`total` or `per_arm`): is the quoted intensity the
+  two beams together or one beam? It changes the fitted kappa by 2x.
+- `dose_definition` (Bruder, Zanutta): the same question for the dose.
+- `n1_provenance` (Gleeson Tables 6, 8 and Fig. 5): is the saturated n1
+  measured, or a parameter of the authors' own NPDD fit? If it is a fit
+  output, set `data_kind: model_output` and it becomes a comparison only.
+
 Per-figure WPD settings: 2D (X-Y) plot; calibrate X on the two outermost
 labelled ticks and Y likewise; tick "Log Scale" where noted.
 
@@ -83,8 +93,8 @@ arm**, 0.143 to 21.5 mW/cm2 (the YAML has `intensity_definition: per_arm`).
 | [ ] | Fig. 4 | 1400 lines/mm | `zanutta2016_dn_intensity_K8.80_1400lpmm` | intensity per arm (mW/cm2) | Dn | `geometry`, `y_multiplier` |
 
 If the x axis spans 0.143 to 21.5 on a log scale, tick "Log Scale" for X in
-WPD. If the paper says the 42 mJ/cm2 is per beam rather than total, change
-`dose_mJ_per_cm2` to 84 and say so in `notes`.
+WPD. Set `dose_definition` to `total` or `per_arm` from the text; the code
+converts, so leave `dose_mJ_per_cm2` at the stated 42.
 
 ## Redo the three AI-read files (source images in `source_figures/`)
 

@@ -59,7 +59,7 @@ def test_wpd_export_ingested_and_todos_block_until_resolved(lit):
     assert meta["digitized_by"] == "WebPlotDigitizer" and meta["digitized_date"] != "AUTO"
     state, notes = _state(wp0.status(verbose=False), name)
     assert state == "INVALID" and any("TODO" in n for n in notes)
-    _edit(lit, name, y_multiplier=1.0)                    # values 0.2..2.4 -> too large
+    _edit(lit, name, y_multiplier=1.0, intensity_definition="total")   # 0.2..2.4 -> too large
     state, notes = _state(wp0.status(verbose=False), name)
     assert state == "INVALID" and any("y_multiplier" in n for n in notes)
     _edit(lit, name, y_multiplier=1.0e-3)
@@ -81,6 +81,8 @@ def test_legacy_ai_read_moved_to_superseded(lit):
     wp0.scan_inbox(wp0.templates(), {}, None)
     assert "claude" in (lit / "superseded" / f"{name}.csv").read_text()
     assert "claude" not in (lit / f"{name}.csv").read_text()
+    assert _state(wp0.status(verbose=False), name)[0] == "INVALID"   # definitions still TODO
+    _edit(lit, name, intensity_definition="total", dose_definition="total")
     assert _state(wp0.status(verbose=False), name)[0] == "ok"
 
 
@@ -90,7 +92,8 @@ def test_fig5_is_cross_check_against_table(lit):
     _drop(lit, fig, "505,0.0102\n1000,0.0119\n1490,0.0112\n2990,0.0081\n")
     wp0.scan_inbox(wp0.templates(), {}, None)
     for n in (tab, fig):
-        _edit(lit, n, geometry="transmission_unslanted", y_multiplier=1.0)
+        _edit(lit, n, geometry="transmission_unslanted", y_multiplier=1.0,
+              intensity_definition="total", n1_provenance="measured")
     st = wp0.status(verbose=False)
     assert _state(st, tab)[0] == "ok"
     s, notes = _state(st, fig)
