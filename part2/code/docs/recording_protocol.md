@@ -191,16 +191,29 @@ the fitter, under the name prefix `tripathi2027_` (one per series). Photos of
 the setup and of each sample go into the supplement. The lab notebook is
 scanned.
 
-## 8. Code still to write (before the tag)
+## 8. Code
 
-- `experiments/plan_recording.py`: reads the Step 3 fit, writes the Step 4
-  predictions (cross-K band; MIL and linear designs per target) to
-  `results_recording_plan.json`, and refuses to overwrite it once committed.
-- `experiments/analyze_recording.py`: applies sections 5 and 6 to the Step 5
-  data and writes `results_recording.json`. Its numbers become `numbers.tex`
-  macros like every other number in the paper.
-- A K1 dn1 extraction through the beam-propagation readout
-  (`holomedia/diffraction.py`) for multi-order gratings.
+Written and tested on a synthetic film (`tests/test_recording.py`, 13 Dec 2026):
+
+- `experiments/plan_recording.py` reads the Step 3 fit and the plan
+  (`data/recording/plan_example.yaml` is the template) and writes the Step 4
+  predictions to `results_recording_plan.json`: the cross-K band, and for each
+  target the MIL and linear designs with their predicted dn1 and misses. It
+  refuses a target beyond the first efficiency maximum, flags a control
+  target that is not a control, and refuses to overwrite the plan once it is
+  committed. MIL is chosen by the posterior-median miss over the plan's
+  (dose, visibility) grid, so it is a robust design, not a best-fit one.
+- `experiments/analyze_recording.py` applies sections 5 and 6 to
+  `data/recording/sample_key.csv` and `readings.csv` and writes
+  `results_recording.json`, including a `macros` block for `numbers.tex`
+  (wiring into `make_numbers_tex.py` is WP6). Ties count against MIL. An
+  exclusion switches the primary rule to a one-sided sign test and is written
+  into the result as a deviation.
+
+Still to write before the tag: the K1 dn1 extraction through the
+beam-propagation readout (`holomedia/diffraction.py`) for multi-order
+gratings. Until it exists, K1 readings must be entered as dn1, and
+`analyze_recording.py` refuses efficiency values where Klein-Cook Q < 10.
 
 ## 9. Tier B (only with a projection setup)
 

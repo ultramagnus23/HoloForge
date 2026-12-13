@@ -709,18 +709,22 @@ def main(argv=None):
     ap.add_argument("--free", default=None, help="comma list; default: what the data identifies")
     ap.add_argument("--medium", default=None, help="only this medium_config")
     ap.add_argument("--out", default=OUT_PATH)
+    ap.add_argument("--data-dir", default=None,
+                    help="folder of CSV+YAML pairs (default data/literature/; WP5 uses data/recording/series)")
     ap.add_argument("--sys-intensity", type=float, default=SYS_INTENSITY,
                     help="1-sigma relative intensity-calibration error per paper (0: off)")
     ap.add_argument("--sys-yscale", type=float, default=SYS_YSCALE,
                     help="1-sigma relative y-axis calibration error per figure (0: off)")
     args = ap.parse_args(argv)
 
-    series, excluded = load_series()
+    series, excluded = load_series(args.data_dir)
     for e in excluded:
         print(f"[fit_multidataset] excluded {e.name}: {e.reason}")
     if not any(s.is_measurement for s in series):
-        print("[fit_multidataset] no measured series with a valid YAML in data/literature/. "
-              "WP0 (digitizing, DIGITIZE_TODO.md) has to land first; nothing written.")
+        where = os.path.relpath(args.data_dir or LITERATURE_DIR, CODE)
+        print(f"[fit_multidataset] no measured series with a valid YAML in {where}/. "
+              "The data (WP0 digitizing, or WP5 calibration exposures) has to land first; "
+              "nothing written.")
         return None
     by_medium: dict[str, list[Series]] = {}
     for s in series:

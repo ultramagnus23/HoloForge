@@ -8,6 +8,17 @@ curve, no model output treated as data, and ideally a physical recording.
 The recording model's physics is unchanged. The changes so far are fitting
 and validation code; none of them changes a committed number yet.
 
+- WP5 recording, prepared (13 to 14 Dec 2026), no exposure yet:
+  `docs/recording_protocol.md` (two-beam test of a model-based against a
+  linear dose design, plus a physical cross-K prediction; pass and fail rules
+  to be frozen by a `wp5-preregistered` tag), `experiments/plan_recording.py`
+  (writes the predictions and both designs before the test exposures),
+  `experiments/analyze_recording.py` (applies the pre-registered rules),
+  `data/recording/` (README and plan template), `tests/test_recording.py`
+  (end to end on a synthetic film). `fit_multidataset.py` gained
+  `--data-dir` so the calibration exposures can be fitted from
+  `data/recording/series/`. `paper/response_to_editor.md` is a skeleton of
+  the response letter.
 - **Physics addition: after-cure readout** (audit, 13 Dec 2026). The
   recording model stopped at the end of the exposure, but several literature
   values (very likely Zanutta Fig. 4) are read after the post-exposure UV

@@ -1,0 +1,40 @@
+# Template for data/recording/plan.yaml, read by experiments/plan_recording.py.
+# Copy it to plan.yaml and replace every value marked FIX from the film's
+# datasheet, the lab's laser and the Step 1 test strip. See
+# docs/recording_protocol.md sections 3 to 6. Frozen by the wp5-preregistered tag.
+
+medium_config: bayfol_hx_405nm.yaml      # FIX: the config the Step 1 fit used for this film
+calibration_dir: data/recording/series    # CSV+YAML pairs of the Step 1 calibration exposures
+calibration_series: tripathi2027_cal_dn_K1.96   # FIX: the K1, V = 1 dose series
+
+intensity_total_mW_cm2: 4.0      # FIX: total mean intensity at the film plane (both beams)
+readout: after_cure              # dn1 is read after the UV/white-light cure
+dark_time_s: null                # null: remaining monomer diffuses until uniform before the cure
+
+K1_rad_per_um: 1.96              # calibrate here (312 lines/mm)
+K2_rad_per_um: 3.93              # predict here (625 lines/mm)
+
+readout_wavelength_um: 0.633     # FIX: probe laser
+n0: 1.5                          # FIX: film index from the datasheet
+thickness_um: 16.0               # FIX: datasheet, checked against the Bragg-curve width
+
+K2_doses_mJ_cm2: [5, 10, 20, 40, 80, 160]   # FIX: the Step 5a cross-K dose series
+
+linear_fit_points: 3             # lowest-dose K1 points the linear design's slope is fitted to
+replicates: 2                    # each test exposure made twice
+control_label: low
+control_tolerance_rel: 0.10      # flag a control target where the designs already differ by more
+targets:                         # relative to the model's dn1 at that K, V = 1, largest dose
+  low:  {fraction_of_max: 0.2}   # FIX after the test strip: must sit in the linear regime
+  mid:  {fraction_of_max: 0.5}
+  high: {fraction_of_max: 0.8}
+
+design_grid:
+  dose_min_mJ_cm2: 1.0           # FIX
+  dose_max_mJ_cm2: 200.0         # FIX
+  n_dose: 25
+  visibilities: [0.4, 0.6, 0.8, 1.0]
+
+reciprocity:                     # Step 1 second intensity, at equal dose (WP3 input)
+  dose_mJ_cm2: 40.0              # FIX
+  intensities_total_mW_cm2: [1.0, 4.0]   # FIX
