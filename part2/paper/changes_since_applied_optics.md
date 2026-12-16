@@ -1,14 +1,20 @@
-# Response to the editor (SKELETON, not for sending)
+# Changes since the Applied Optics decision (DRAFT, fill every [[...]] before use)
 
 Manuscript 622884, "Media-in-the-loop holography: designing photopolymer
-exposures through a differentiable recording model", transferred from Applied
-Optics to Optics Continuum.
+exposures through a differentiable recording model", declined by Applied
+Optics on 25 Nov 2026.
+
+The paper now goes to JOSA B as a new submission, not a transfer, because the
+authors pay no publication charges and Optics Continuum charges an APC. JOSA B
+does not need this letter; the cover letter (cover_letter.tex) summarizes it.
+Keep this file as the point-by-point record of what changed, in case the
+JOSA B editor asks how the Applied Optics concerns were addressed.
 
 How to finish this file:
 
-- `[[QUOTE n]]`: paste the editor's sentence verbatim from the decision
-  email of 26 Nov 2026. Only point 1's phrase is on file here; do not
-  paraphrase into quotation marks.
+- The editor's words below are copied verbatim from the decision email
+  (Topical Editor Nikolay Petrov, sent 25 Nov 2026 21:08 UTC, 26 Nov IST).
+  Points 2 to 4 quote one sentence of that email, split at its clauses.
 - `[[\Macro]]`: copy the value of that macro from the regenerated
   `numbers.tex`. No number in this letter is typed by hand.
 - `[[Section/Fig. ...]]`: fill in once the revised manuscript is laid out.
@@ -21,8 +27,7 @@ How to finish this file:
 
 Dear Editor,
 
-Thank you for the assessment of manuscript 622884 and for offering the
-transfer to Optics Continuum. You judged the simulation work careful but the
+Thank you for the assessment of manuscript 622884. You judged the simulation work careful but the
 evidence under the recording model too thin, and you gave four reasons. The
 revision addresses each one, below, with the editor's words quoted and the
 change located in the redlined manuscript. Results that do not favour the
@@ -32,8 +37,10 @@ of this letter.
 
 ## Point 1. Reliable practical data
 
-> The paper must rest on "reliable practical data one can actually trust"
-> [[QUOTE 1: the full sentence]].
+> "A paper is acceptable for publication only if there is convincing evidence
+> that, in addition to containing serious modelling, it also adds a new and
+> important result to the field and rests on a basis of reliable practical
+> data one can actually trust."
 
 **What changed.**
 
@@ -52,30 +59,31 @@ of this letter.
   audited.
 - The digitizing error is measured, not assumed. Gleeson et al. 2011 give the
   same saturated n1 both as a figure and as a table, and the figure read
-  agrees with the table to a median [[\DigitizeMedianPct]]%
-  [[Supplement section]].
+  agrees with the table to a median [[\DigitizeMedianPct]]% over
+  [[\DigitizeNPoints]] points (Section 5.1).
 - Every confidence interval now includes whole-series systematic errors:
   - intensity calibration, shared per paper (+/-[[\SysIntensityPct]]%);
   - axis calibration, shared per figure (+/-[[\SysYScalePct]]%).
   Before this, every point was treated as independent.
 
-**Where.** [[Section 5.1]], [[Table ...]], [[Supplement section]], data and
-code archived at [[Zenodo version DOI]].
+**Where.** Section 5.1 and its dataset table; Acknowledgment; data and code
+archived at [[Zenodo version DOI]].
 
 ## Point 2. One curve, one medium, one spatial frequency
 
-> [[QUOTE 2]]
+> "This manuscript rests on a single eye-digitized dose–response curve of one
+> medium at one spatial frequency, "
 
 **What changed.** The model is now calibrated against [[\NMeasuredSeries]]
-measured series from two independent papers, covering [[\NMedia]] media and
-[[\NSpatialFreq]] spatial frequencies (Gleeson et al., Opt. Express 19, 26325
-(2011); Zanutta et al., Opt. Mater. Express 6, 252 (2016)). Three tests are
-new:
+measured series from [[\NPapers]] independent papers, covering [[\NMedia]]
+media and [[\NSpatialFreq]] spatial frequencies (Gleeson et al., Opt. Express
+19, 26325 (2011); Zanutta et al., Opt. Mater. Express 6, 252 (2016); Bruder et
+al., Polymers 9, 472 (2017), re-digitized). Three tests are new:
 
 1. **Joint calibration per medium** with a 1000-resample bootstrap and an
    identifiability report saying which parameters the data constrains and
    which it does not. Constrained: [[list]]. Not constrained: [[list]]
-   [[Section 5.1, Table ...]].
+   (Section 5.2; per-group table in Supplement 1, Section S13).
 2. **Held-out prediction across spatial frequency.** The model is calibrated
    at 1428 lines/mm only and then predicts the saturated n1 at every other
    spatial frequency, with no refitting.
@@ -86,18 +94,21 @@ new:
    [[over/under]]-predicts by [[\CrossKMedErr]]%. We report this as a limit
    of the model, at [[Section 5.2, Fig. ...]], and restrict the design claims
    to the range where it holds.}
+   Both holds of D0 and sigma (the model's prior values and the published
+   values) are reported side by side (Section 5.3, Fig. 5(d)).
 3. **Reciprocity.** Zanutta et al. hold the dose fixed while varying the
    intensity. Fitting the intensity exponent gives
    gamma = [[\GammaFit]] (95% interval [[\GammaCI]]).
    {IF gamma = 1 inside: The manuscript's gamma = 1 is consistent with
    these data.}
    {IF excluded: gamma = 1 is excluded. Every design result has been
-   recomputed with the fitted gamma ([[Section ...]]), and the cost of the
+   recomputed with the fitted gamma (Section 5.5), and the cost of the
    old assumption is [[\GammaOneNRMSECost]] in NRMSE.}
+   (Section 5.4, Fig. 5(e).)
 
 ## Point 3. Model output used as data
 
-> [[QUOTE 3]]
+> "… half of it a model output rather than a measurement, …"
 
 **What changed.**
 
@@ -114,7 +125,8 @@ new:
 
 ## Point 4. No physical recording
 
-> [[QUOTE 4]]
+> "… and no physical recording is presented in support of the central
+> claim."
 
 {IF WP5 done:
 
@@ -145,16 +157,19 @@ new:
 - We do not claim experimental validation of the design method, and the
   abstract and conclusion now say the method is validated against published
   measurements, not against a recording of our own.
-- A pre-registered recording protocol, with predictions and pass/fail rules
-  fixed in advance, is in [[Supplement section]], so the test can be run
-  and judged by anyone with the equipment.
+- A recording protocol, with predictions and pass/fail rules fixed before
+  any exposure, is in Supplement 1, Section S14 (full version
+  `docs/recording_protocol.md`, tag `wp5-preregistered`), so the test can be
+  run and judged by anyone with the equipment. The Limitations section and
+  Section 5.6 state that it has not been run.
 - The physical test it describes is planned for [[month]] at [[lab]].
 }
 
 ## The headline result, restated
 
 - The design gain is now computed over the calibrated parameter posterior
-  ([[\NPosteriorDraws]] draws per medium), not at illustrative parameters.
+  ([[\NPosteriorDraws]] draws per medium), not at illustrative parameters
+  (Section 5.5). [[If WP4 ran at reduced scale: say so, with \PostEstimateKind.]]
 - The abstract's headline sentence is generated from that distribution: the
   model-based design beats the media-blind design in [[\PostFracWin]] of
   draws, median gain [[\PostMedianGain]] dB (95% interval
@@ -166,9 +181,9 @@ new:
 - Independently of the fit, the three headline cells were re-run with
   published transport parameters (Bayfol HX and AA/PVA): MIL - BSGD is
   [[L1 numbers]] dB against [[nominal]] dB, with the stronger GPC and SAT
-  baselines alongside ([[Supplement section]]). The mechanism ablation
+  baselines alongside (Section 5.5). The mechanism ablation
   already showed the gain at Bc = 2 survives removing diffusion or
-  non-locality entirely ([[Table ...]]).
+  non-locality entirely (Section 4.5 and its table).
 
 ## What the new evidence does not support
 
@@ -185,11 +200,16 @@ optional and is not shorter than any success section above.]]
 - The recording model gained one optional element: a readout after the
   post-exposure UV cure (dark diffusion of the remaining monomer, then
   fixing). It is used only for data read after curing; the exposure physics
-  is unchanged ([[Section ...]], CHANGELOG).
+  is unchanged (CHANGELOG). [[The manuscript does not describe this yet: add
+  two sentences to Section 2.2 before sending.]]
 - [[Anything else from CHANGELOG.md that a referee would notice.]]
+- Table 1 now says plainly that the default D0 and sigma are illustrative
+  and not published values, and points to Section 5.5 for the gain at fitted
+  and published values.
 - The disclosure of AI-assisted figure reading is removed, because no data
-  depends on it any more. The acknowledgment of AI assistance with code and
-  writing is kept.
+  depends on it any more; the Acknowledgment now says the author digitized
+  every point with WebPlotDigitizer. The acknowledgment of AI assistance with
+  code and writing is kept.
 
 A redlined manuscript against the Applied Optics version is attached. All
 code, data and the numbers in this letter are reproducible from

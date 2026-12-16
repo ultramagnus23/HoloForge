@@ -15,6 +15,9 @@ Commands
   campaign   run a manifest queue across all GPUs (resumable; Ctrl+C is safe)
   fits       run the literature twin fits (CPU)
   rebuild    regenerate numbers.tex and every figure from committed results
+  paper      the whole JOSA B pipeline in one go, once the digitized CSVs are
+             in: data check, fits, L1 and P1 runs, summaries, numbers, claims
+             check, figures, PDFs (resumable: rerun after any interruption)
   pack       zip results + logs into <repo>/out/ to carry back on a drive
   (none)     interactive menu, for double-clicking the .exe
 
@@ -374,6 +377,7 @@ def cmd_rebuild(args) -> int:
     steps = ["analysis/aggregate.py", "scripts/make_numbers_tex.py",
              "analysis/de_confirmation.py", "analysis/wasted_media.py",
              "analysis/sensitivity.py", "scripts/make_numbers_tex.py",
+             "scripts/check_claims.py",
              "figures/make_all.py", "scripts/check_consistency.py"]
     if shutil.which("latexmk") or shutil.which("pdflatex"):
         steps += ["scripts/make_lengthcheck.py", "scripts/make_submission_package.py",
@@ -385,10 +389,69 @@ def cmd_rebuild(args) -> int:
             say(f"skip {s} (not in this checkout)")
             continue
         rc = run([py, s], cwd=CODE, env=child_env())
+        if rc and s in NON_FATAL:
+            say(f"{s} reported problems (exit {rc}); continuing so the PDFs show them")
+            continue
         if rc:
             say(f"{s} failed (exit {rc})")
             return rc
     return 0
+
+
+# Steps whose failure is a finding to read, not a reason to stop the build:
+# check_claims exits 1 when a sentence of the paper is no longer backed by the
+# numbers, and make_submission_package refuses while anything is [PENDING].
+NON_FATAL = {"scripts/check_claims.py", "scripts/make_submission_package.py",
+             "scripts/pre_submit_check.py"}
+
+
+def cmd_paper(args) -> int:
+    """Everything between 'the CSVs are in' and 'the PDFs are rebuilt'.
+    Each stage is skipped by its own flag; every stage is resumable."""
+    py = need_env()
+    say("1/6  checking the digitized data (scripts/wp0.py check)")
+    rc = run([py, "scripts/wp0.py", "check", "--require-gate"], cwd=CODE, env=child_env())
+    if rc and not args.preview:
+        say("the WP0 gate is not met yet (6 measured series, 3 spatial frequencies, 2 media); "
+            "see the list above and data/literature/WP0_CHECKLIST.md. Rerun with --preview "
+            "to fit what is there anyway (results are then not for the paper).")
+        return rc
+    if not args.skip_fits:
+        say("2/6  fits: WP1 calibration, WP2 cross-K prediction, WP3 reciprocity (CPU)")
+        rc = cmd_fits(args)
+        if rc:
+            return rc
+    if not args.skip_runs:
+        say(f"3/6  design runs: L1 (published transport) then P1 (posterior), "
+            f"up to {args.hours} h; Ctrl+C is safe, rerun `paper` to resume")
+        camp = argparse.Namespace(queue="L1,P1", hours=args.hours, gpus=args.gpus,
+                                  workers_per_gpu=args.workers_per_gpu, workers=None,
+                                  cpu=args.cpu, threads=4, n_x=args.n_x)
+        rc = cmd_campaign(camp)
+        if rc:
+            return rc
+    say("4/6  summaries: analysis/literature_transport.py, analysis/posterior_gain.py")
+    for s in ("analysis/literature_transport.py", "analysis/posterior_gain.py"):
+        rc = run([py, s], cwd=CODE, env=child_env())
+        if rc:
+            say(f"{s} failed (exit {rc}); the paper keeps [PENDING] where it would have filled in")
+    say("5/6  numbers, claims check, figures, consistency, PDFs (rebuild)")
+    rc = cmd_rebuild(args)
+    say("6/6  claims check (results/summary/claims_check.md):")
+    claims = CODE / "results" / "summary" / "claims_check.json"
+    if claims.exists():
+        rows = json.loads(claims.read_text())
+        for r in rows:
+            if r["status"] != "PASS":
+                say(f"   [{r['status']}] {r['id']} {r['claim']}: {r['note']}")
+        fails = sum(r["status"] == "FAIL" for r in rows)
+        say(f"   {sum(r['status'] == 'PASS' for r in rows)}/{len(rows)} claims pass, "
+            f"{fails} fail")
+        if fails:
+            say("   at least one sentence of the paper is not backed by the results: change "
+                "the text as each FAIL line says before submitting")
+            rc = rc or 3
+    return rc
 
 
 def cmd_pack(args) -> int:
@@ -419,6 +482,7 @@ MENU = [
     ("Run CPU campaign", ["campaign", "--cpu"]),
     ("Run literature twin fits", ["fits"]),
     ("Rebuild numbers and figures", ["rebuild"]),
+    ("JOSA B paper: fits, runs, numbers, claims check, PDFs", ["paper"]),
     ("Pack results to carry home", ["pack"]),
 ]
 
@@ -462,6 +526,17 @@ def main(argv=None) -> int:
     p.set_defaults(fn=cmd_campaign)
     sp.add_parser("fits").set_defaults(fn=cmd_fits)
     sp.add_parser("rebuild").set_defaults(fn=cmd_rebuild)
+    p = sp.add_parser("paper", help="data check, fits, L1/P1 runs, numbers, claims, PDFs")
+    p.add_argument("--hours", type=float, default=12.0, help="time budget for the L1/P1 runs")
+    p.add_argument("--gpus", help="comma-separated GPU indices (default: all)")
+    p.add_argument("--workers-per-gpu", type=int, default=2)
+    p.add_argument("--cpu", action="store_true", help="run L1/P1 on CPU (slow)")
+    p.add_argument("--n-x", type=int, default=1024)
+    p.add_argument("--preview", action="store_true",
+                   help="go on even if the WP0 gate is not met (not for submission)")
+    p.add_argument("--skip-fits", action="store_true", help="reuse existing fit results")
+    p.add_argument("--skip-runs", action="store_true", help="reuse existing L1/P1 results")
+    p.set_defaults(fn=cmd_paper)
     sp.add_parser("pack").set_defaults(fn=cmd_pack)
     args = ap.parse_args(argv)
     if not getattr(args, "fn", None):

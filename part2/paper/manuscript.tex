@@ -3,7 +3,12 @@
 \journal{opticajournal}
 \articletype{Research Article}
 \usepackage{amsmath}
+\usepackage{xcolor}
 \input{numbers}
+% A figure that a work package has not produced yet prints a red PENDING box;
+% make_submission_package.py refuses to build while any PENDING remains.
+\newcommand{\pendingfigure}[2]{\IfFileExists{#1}{\includegraphics[width=\linewidth]{#1}}%
+{\fbox{\parbox{0.95\linewidth}{\centering\vspace{2em}\textcolor{red}{[PENDING #2: figure not generated yet]}\vspace{2em}}}}}
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
 \renewcommand{\textfraction}{0.07}
@@ -26,15 +31,23 @@ differentiable recording model}
 \begin{abstract*}
 A write-once volume photopolymer must be exposed before the medium distorts the
 target, and the error is measurable only once it is permanent. We optimize the
-exposure through a differentiable recording model: non-local
-polymerization-driven diffusion read out by beam propagation. Over
-\MOneNCells{} spatial-frequency and contrast-budget cells the designed exposure
-beats a media-blind optimizer in \MOneNPositive{}, by up to
-\MaxGainEightX\,dB, and removes every exposure falling more than
-\WastedMediaThreshDB\,dB short of an oracle reference. The gain needs a
-nonlinear dose response, depends most on the index budget, and vanishes once
-the fringes tilt. We give the calibration measurements required and when not to
-use the method.
+exposure through a differentiable recording model, non-local
+polymerization-driven diffusion read out by beam propagation, and calibrate the
+model jointly on \NMeasuredSeries{} published measured series from \NPapers{}
+papers, covering \NMedia{} media and \NSpatialFreq{} spatial frequencies.
+% WP2: this sentence assumes CrossKMode = growth_to_spatial_frequency; reword if
+% the across_series_fallback mode is what ran.
+Calibrated at one spatial frequency, the model predicts the saturated index
+modulation at the others with a median error of \CrossKMedErr\%. Over the
+calibrated parameter posterior the designed exposure beats a media-blind
+optimizer in \PostFracWin\% of draws, with a median gain of
+\PostMedianGain\,dB (95\% interval \PostGainCILo{} to \PostGainCIHi\,dB);
+at nominal parameters it wins in \MOneNPositive{} of \MOneNCells{} cells, by
+up to \MaxGainEightX\,dB. The gain needs a nonlinear dose response, depends
+most on the index budget, and vanishes once the fringes tilt. No physical
+recording is reported: the gain is a prediction of the tested model, and we fix
+in advance the recording that could refute it, the calibration measurements
+required, and when not to use the method.
 \end{abstract*}
 
 \section{Introduction}
@@ -46,7 +59,8 @@ Three practical questions follow. When is it worth designing the exposure
 through a model of the recording, rather than treating the medium as a linear
 transfer? When does that design stop helping? And what must be measured to
 calibrate the model before trusting it? This paper answers all three for one
-medium family, in simulation, and reports the boundary of each answer.
+model family, in simulation calibrated against published measurements, and
+reports the boundary of each answer.
 
 On a rewritable modulator the corresponding problem is solved by measurement.
 Camera-in-the-loop (CITL) optimization records the reconstruction and
@@ -80,32 +94,29 @@ claim for differentiable recording models in a design loop.
 What this paper adds is a characterization, with the numbers a laboratory would
 need before committing material. We measure how much an exposure optimized
 through a differentiable recording model (``media-in-the-loop'', MIL) improves
-on the same optimizer run with a linear, media-blind recording assumption, and
-then map where that improvement lives: across spatial frequency and contrast
-budget (Section~\ref{sec:gain}), against a reference that says how much of the
-achievable quality is being thrown away (Section~\ref{sec:failure-rate}),
-across the recording mechanisms that could be responsible
-(Section~\ref{sec:mechanism}), and against fringe slant, where it stops
-(Section~\ref{sec:slant}). Section~\ref{sec:sensitivity} ranks the model
-parameters by how much the design gain depends on getting each one right, and
-Section~\ref{sec:guidelines} turns that ranking into a calibration protocol:
-which measurements are needed, in what order, and when to leave the method
-alone.
+on the same optimizer run with a linear, media-blind recording assumption, map
+where that improvement lives and where it stops
+(Sections~\ref{sec:gain}--\ref{sec:slant}), rank the model parameters by how
+much the gain depends on each (Section~\ref{sec:sensitivity}), and turn that
+ranking into a calibration protocol (Section~\ref{sec:guidelines}).
 
 The recording model (non-local polymerization-driven diffusion, NPDD), the
 readout (split-step beam propagation) and the optimizer are all established;
 the contribution is their combination into an exposure-design loop and its
 characterization. Every headline number is a paired difference (MIL minus
-media-blind design) with both arms designed and scored on the same simulated
-medium, the ``twin''. An exposure-independent calibration error of the twin
-cancels in that difference; an exposure-dependent one does not, so we also
-design on the nominal twin and record on miscalibrated ones
-(Sections~\ref{sec:robustness} and~\ref{sec:sensitivity}) and compare the twin
-with published data (Section~\ref{sec:twin-validation}). All results are
-simulation outputs of this study unless cited, and every number is generated by
-script from released per-job result files. This is the second part of a
-two-part study; Part~1 characterized phase-only CGH degradation with idealized
-modulators~\cite{tripathi2025holoforge}.
+media-blind design) on the same simulated medium, the ``twin''. An
+exposure-independent calibration error of the twin cancels in that difference;
+an exposure-dependent one does not, so we also design on the nominal twin and
+record on miscalibrated ones (Sections~\ref{sec:robustness}
+and~\ref{sec:sensitivity}), calibrate the twin on published measurements of
+several media, test it on measurements it was not fitted to, and recompute the
+headline gain over the calibrated posterior
+(Section~\ref{sec:twin-validation}). No physical recording is reported; the
+protocol for one, including the result that would count against the model, is
+fixed in advance in Supplement~1, Section~S14. All results are simulation
+outputs of this study unless cited, and every number is generated by script
+from released per-job result files. Part~1 of this study characterized
+phase-only CGH degradation with idealized modulators~\cite{tripathi2025holoforge}.
 
 \section{Model}
 \label{sec:model}
@@ -245,17 +256,19 @@ uncertainty.
 
 \begin{table}[!htbp]
 \centering
-\caption{Default medium and simulation parameters. Medium values are
-illustrative acrylamide/PVA-like choices inside cited ranges, not a refit of
-one published medium.}
+\caption{Default medium and simulation parameters for the design-gain results
+of Section~\ref{sec:results}. Medium values are illustrative
+acrylamide/PVA-like choices, not a refit of one published medium; $D_0$ and
+$\sigma$ in particular are not published values. Section~\ref{sec:posterior}
+recomputes the headline gain with fitted and with published values.}
 \label{tab:mediumparams}
 \small\renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\linewidth}{l l X}
 \hline
 Parameter & Default & Source \\
 \hline
-$D_0$ & $0.1\,\mu\mathrm{m}^2/\mathrm{s}$ & illustrative; AA/PVA literature value $0.01$~\cite{sheridan2012reply} \\
-$\sigma$ & $0.08\,\mu\mathrm{m}$ & illustrative; literature range $0.01$--$0.04\,\mu\mathrm{m}$~\cite{gleeson2008chain} \\
+$D_0$ & $0.1\,\mu\mathrm{m}^2/\mathrm{s}$ & illustrative, ten times the AA/PVA value $0.01$ of Ref.~\cite{sheridan2012reply}; fitted and published values in Section~\ref{sec:twin-validation} \\
+$\sigma$ & $0.08\,\mu\mathrm{m}$ & illustrative, not a published value~\cite{gleeson2008chain,bruder2017bayfol}; fitted and published values in Section~\ref{sec:twin-validation} \\
 $\kappa$ & $2.0$ & calibration choice (cures the medium to $N\approx1$ at unit dose) \\
 $\gamma$ & $1.0$ & within the literature range $0.5$--$1.0$~\cite{sheridan2000nonlocal} \\
 $\Delta n_{\max}$ & $3.5\times10^{-3}$ & within the AA/PVA range $1.5$--$5\times10^{-3}$ \\
@@ -539,30 +552,18 @@ by $\phi=\SlantCollapseDeg^\circ$ the first-order fraction is
 almost entirely by the undiffracted beam leaves nothing for an exposure design
 to improve, so the paired difference between two designs goes to zero.
 
-\textbf{The readout is validated at slant, directly.} The agreement above is
-not a scalar-model artifact. We compared the split-step beam propagation used
-inside the design loop against RCWA on the same gratings, over
-\BPMRCWANCases{} cases spanning both tested $K$, three index-modulation levels,
-every slant in the sweep and both incidence conventions, matching the
-illumination and the order bookkeeping explicitly and normalizing both engines
-the same way, so that the Fresnel losses present in RCWA but absent from the
-beam propagation cannot enter the comparison (Supplement 1, Section S11). At normal
-incidence, the geometry the design loop reads out in, the two engines agree on
-the first-order fraction to a median of \BPMRCWANormalMedian{} and at worst
-\BPMRCWANormalMax, with the slanted cases no worse than the unslanted ones
-(\BPMRCWANormalSlantedMax{} against \BPMRCWANormalUnslantedMax). At Bragg
-incidence the worst deviation over the whole grid is \BPMRCWAMaxDev.
-
-This is a sharper result than the closed-form check supports, and it separates
-two things the earlier Kogelnik comparison could not. The closed form carries
-no slant term, so it fails as soon as the fringes tilt: its median deviation
-from RCWA jumps from \RCWASlantDevZero{} at $\phi=0^\circ$ to
-\RCWASlantDevTwoFive{} at $\phi=\RCWASlantOnsetDeg^\circ$ over a
-\RCWASlantNCases-case sweep and stays there. The beam propagation does model
-the per-slice shear, and tracks RCWA across the same range. The restriction of
-the headline results to unslanted gratings therefore rests on the recording
-model and the benchmark, not on the readout, which is checked here across the
-full slant range.
+\textbf{The readout is validated at slant.} Against RCWA on the same gratings,
+over \BPMRCWANCases{} cases spanning both tested $K$, three index-modulation
+levels, every slant in the sweep and both incidence conventions, the split-step
+beam propagation agrees on the first-order fraction to a median of
+\BPMRCWANormalMedian{} and at worst \BPMRCWANormalMax{} at normal incidence,
+with slanted cases no worse than unslanted ones, and at worst \BPMRCWAMaxDev{}
+over the whole grid (Supplement 1, Section S11). The closed-form Kogelnik
+expression, which has no slant term, does not: its median deviation rises from
+\RCWASlantDevZero{} at $\phi=0^\circ$ to \RCWASlantDevTwoFive{} at
+$\phi=\RCWASlantOnsetDeg^\circ$. The restriction of the headline results to
+unslanted gratings therefore rests on the recording model and the benchmark,
+not on the readout.
 
 \begin{figure}[!htbp]
 \centering
@@ -589,8 +590,9 @@ recording parameter (only $\Delta n_{\max}$, as the scale of its linear model),
 so the test measures how much MIL's advantage depends on a correct twin. The
 $K$-averaged gain ranges from \SThreeWorstWithinFifty{} to
 \SThreeBestWithinFifty\,dB (nominal \SThreeNominalGain\,dB). We swept
-$\Delta n_{\max}$ further because two fits of the twin to Bayfol HX data
-disagree on it by \BayfolDnMaxRatio$\times$ (Section~\ref{sec:twin-validation}):
+$\Delta n_{\max}$ further because fits of the twin to Bayfol HX data from
+different papers disagree on it by up to \BayfolGroupDnMaxRatio$\times$
+(Section~\ref{sec:calibration}):
 the gain is \SThreeDnMaxAtMostNegative\,dB at
 $\SThreeDnMaxMostNegativePct\%$, \SThreeDnMaxAtPlusFifty\,dB at $+50\%$,
 \SThreeDnMaxAtHundred\,dB at $+100\%$ and \SThreeDnMaxAtMostPositive\,dB at
@@ -661,58 +663,147 @@ Rows are in the same order in both panels.}
 \label{fig:sens}
 \end{figure}
 
-\section{Twin validation against published data}
+\section{Calibration and validation against published measurements}
 \label{sec:twin-validation}
-We fit the twin to the first-harmonic index modulation $\Delta n_1$ versus
-dose in Fig.~3 of Bruder et al.~\cite{bruder2017bayfol} (Bayfol HX,
-$\Lambda=700$\,nm, $K=8.98$\,rad/\textmu m, inside the tested grid): the
-source's kinetic-model curve (16.7\,mW/cm$^2$) and its measurement
-(19.2\,mW/cm$^2$), read visually rather than with a calibrated digitizer (about
-$\pm10\%$ in dose, $\pm3$--$5\%$ in $\Delta n_1$). Unfitted parameters take
-Bayfol HX values from the released configuration; each fit is the best of 8--10
-random starts, and NRMSE is the root-mean-square residual over the range of the
-fitted data.
+Section~\ref{sec:results} used illustrative parameters. This section calibrates
+the twin on measurements that other laboratories published with their
+recording conditions, tests it on measurements it was not fitted to, and
+recomputes the headline gain with what the calibration supports.
 
-\textbf{Fits and held-out prediction.} With $\kappa$, $\Delta n_{\max}$ and
-$k_{\text{bleach}}$ free, the twin reproduces the rise-then-decline shape of
-both series (Fig.~\ref{fig:twin}; in-sample NRMSE \HoldoutBSimIn{} for the
-model curve, \HoldoutBExpIn{} for the measurement). Both are plotted against
-dose and the twin is dose-reciprocal at $\gamma=1$, so a fit to one series
-predicts the other without refitting, with NRMSE \HoldoutBSimOut{} (model to
-measurement) and \HoldoutBExpOut{} (the reverse). The fitted
-$k_{\text{bleach}}$ are \HoldoutBSimKbleach{} and \HoldoutBExpKbleach{} (default
-0.2) and the fitted $\Delta n_{\max}$ \HoldoutBSimDnMax{} and
-\HoldoutBExpDnMax. With $k_{\text{bleach}}$ held at 0.2 the in-sample NRMSE is
-\NRMSEBruderGrowthDnKSim{} and \NRMSEBruderGrowthDnKExp, but the measured-series
-optimum is degenerate (its $\kappa$ saturates the medium before the first
-measured dose, giving an almost constant $\Delta n_1$; Supplement 1, Fig.~S5),
-the held-out NRMSEs are \HoldoutASimOut{} and \HoldoutAExpOut, and the fitted
-$\Delta n_{\max}$ disagree by \BayfolDnMaxRatio$\times$, which sets the range of
-the $\Delta n_{\max}$ sweep in Section~\ref{sec:robustness}. Fig.~S5 also shows
-a fit to a PQ/PMMA $\Delta n_1(t)$ model curve~\cite{hsieh2022pqpmma} outside
-the tested $K$ range (NRMSE \NRMSEHsiehGrowthDnK).
+\subsection{Data}
+\label{sec:data}
+Table~\ref{tab:datasets} lists every series. Each was digitized with
+WebPlotDigitizer from the source figure, or transcribed from a table, and
+carries a record of its source figure, axis calibration, recording intensity
+and geometry, and who digitized it; files and records are released with the
+code. In total there are \NMeasuredSeries{} measured series from \NPapers{}
+papers, covering \NMedia{} medium configurations and \NSpatialFreq{} spatial
+frequencies. A further \NComparisonSeries{} series are the sources' own model
+outputs: they are plotted as labelled comparisons and never enter a fit or a
+validation metric. Digitizing repeatability was checked on the curve that
+Gleeson et al.~\cite{gleeson2011comparison} report both as a figure and as a
+table, with a median deviation of \DigitizeMedianPct\% over \DigitizeNPoints{}
+points.
+
+Points read from one curve share that paper's intensity calibration and that
+figure's axis calibration, so they are not independent. Every bootstrap
+resample therefore draws one intensity scale per paper and one $\Delta n$
+scale per figure, with $1\sigma$ errors of \SysIntensityPct\% and
+\SysYScalePct\%, on top of resampling the points.
+
+\begin{table}[!htbp]
+\centering
+\caption{Published data used for calibration and validation. ``Fit'' series
+enter the joint calibration; ``held out'' series are predicted without
+refitting; ``comparison'' series are model outputs of the source and are never
+fitted or scored.}
+\label{tab:datasets}
+\small\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{l l X l}
+\hline
+Source & Medium & Quantity & Use \\
+\hline
+Gleeson et al.~\cite{gleeson2011comparison}, Fig.~\param{3} & AA/PVA & $\Delta n_1$ against exposure time, \param{3} intensities & fit \\
+Gleeson et al.~\cite{gleeson2011comparison}, Fig.~\param{4} & Bayer MS & $\Delta n_1$ against exposure time, \param{3} intensities & fit \\
+Gleeson et al.~\cite{gleeson2011comparison}, Fig.~\param{5} & AA/PVA, Bayer MS & saturated $n_1$ against spatial frequency & held out \\
+Gleeson et al.~\cite{gleeson2011comparison}, Tables \param{6}, \param{8} & AA/PVA, Bayer MS & published $D_0$ and non-local length & comparison of fitted values \\
+Zanutta et al.~\cite{zanutta2016photopolymeric}, Fig.~\param{4} & Bayfol HX & $\Delta n$ against writing intensity at constant dose, \param{3} spatial frequencies & reciprocity fit; held out across $K$ \\
+Bruder et al.~\cite{bruder2017bayfol}, Fig.~\param{3} & Bayfol HX & $\Delta n_1$ against dose, measured & fit \\
+Bruder et al.~\cite{bruder2017bayfol}, Fig.~\param{3} & Bayfol HX & $\Delta n_1$ against dose, kinetic model & comparison \\
+Hsieh et al.~\cite{hsieh2022pqpmma} & PQ/PMMA & $\Delta n_1$ against time, kinetic model & comparison \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Joint calibration and what the data identifies}
+\label{sec:calibration}
+Each fit group (one medium as reported by one paper; \NFitGroups{} groups) is
+fitted with $\kappa$ and $\Delta n_{\max}$ free, $k_{\text{bleach}}$ free when
+the group has a growth curve, and $D_0$ and $\sigma$ free only when the group
+spans at least two spatial frequencies, since at one $K$ they trade off against
+$\kappa$ through the single value $H(K)$ of Eq.~\eqref{eq:hk}. Parameter
+uncertainty comes from \NBootResamples{} bootstrap resamples. A parameter is
+classed as constrained when its 95\% bootstrap interval spans less than a
+factor of \param{3} with fewer than \param{5}\% of draws at a bound, weakly
+constrained when it spans less than a decade, and not constrained otherwise.
+Across groups \NConstrainedParams{} fitted parameters are constrained and
+\NUnconstrainedParams{} are not; the per-group table, with fitted $D_0$ and
+$\sigma$ beside the values Gleeson et al.\ and Bruder et al.\ publish, is in
+Supplement~1, Section~S13. Over all fitted series the NRMSE (root-mean-square
+residual over the range of the series) runs from \MultiNRMSEMin{} to
+\MultiNRMSEMax, median \MultiNRMSEMedian. The fitted $\Delta n_{\max}$ of the
+Bayfol fit groups differ by up to \BayfolGroupDnMaxRatio$\times$, which sets
+the range of the $\Delta n_{\max}$ sweep in Section~\ref{sec:robustness}.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{../code/figures/paper/Fig5_twin_validation.pdf}
-\caption{Twin fitted to $\Delta n_1$ digitized from Bruder et
-al.~\cite{bruder2017bayfol} (Bayfol HX): (a) the source's kinetic-model curve,
-(b) its measurement. Solid, fit to the series shown ($\kappa$,
-$\Delta n_{\max}$, $k_{\text{bleach}}$ free); dashed, parameter-free
-prediction from the fit to the other series. Legends give NRMSE.}
+\pendingfigure{../code/figures/paper/Fig5_multidataset_validation.pdf}{WP1--WP3}
+\caption{Twin calibrated on published measurements. (a)--(c) Fit groups with
+measured growth series (markers) and the fitted twin (lines) with its bootstrap
+95\% band; model outputs published with the measurements are neither fitted nor
+shown. (d) Held-out prediction of saturated $n_1$ across spatial frequency,
+calibrated at one $K$ only (open markers; Section~\ref{sec:crossk}). (e) $\Delta n$ against
+writing intensity at constant dose with $\gamma=1$ and with $\gamma$ fitted
+(Section~\ref{sec:reciprocity}).}
 \label{fig:twin}
 \end{figure}
 
-\textbf{What this establishes, and what it does not.} The model family can
-reproduce, and predict across two views of the same condition, the dose
-response of one commercial photopolymer with effective parameters. It does not
-pin the default medium of Table~\ref{tab:mediumparams} to a real material or
-test transfer across $K$ or media: the two series share a material, a grating
-and nearly the same intensity, and one is a model output. $D_0$ and $\sigma$
-are identifiable only from multi-$K$ growth-curve families, which we did not
-have; Section~\ref{sec:guidelines} states what to measure instead. The headline
-claims therefore rest on the paired design and the miscalibration tests, not on
-absolute agreement with a real medium.
+\subsection{Prediction across spatial frequency}
+\label{sec:crossk}
+% WP2: two modes exist (predict_cross_k.py). The text below is written for
+% growth_to_spatial_frequency; if CrossKMode reads across_series_fallback,
+% replace the first two sentences with the fallback wording kept in
+% changes_since_applied_optics.md.
+This is the test the single-curve comparison could not make. Each medium is
+calibrated on its growth curves at one spatial frequency only, and the twin
+then predicts the saturated $n_1$ that Gleeson et al.\ measured at every other
+spatial frequency, without refitting (mode: \CrossKMode). $D_0$ and $\sigma$
+cannot be fitted at one $K$, so they are held, and both holds are reported:
+the twin's prior values, and the values the sources publish. With the prior
+hold, \CrossKFracInside\% of the \CrossKNHeldOut{} held-out points fall inside
+the bootstrap prediction band and the median relative error is
+\CrossKMedErr\%; with the published hold the figures are
+\CrossKFracInsidePublished\% and \CrossKMedErrPublished\%. Where the
+prediction fails, Fig.~\ref{fig:twin}(d) shows at which $K$ and by how much.
+
+\subsection{Reciprocity}
+\label{sec:reciprocity}
+The results of Section~\ref{sec:results} use $\gamma=1$ in the rate
+$F=\kappa\,(Id)^\gamma$ of Section~\ref{sec:model-npdd}. Zanutta et al.~\cite{zanutta2016photopolymeric}
+measured $\Delta n$ against writing intensity at a constant dose, which tests
+that assumption directly. Fitting $\gamma$ on those data gives
+$\gamma=\GammaFit$ (95\% interval \GammaCILo--\GammaCIHi), so $\gamma=1$ lies
+\GammaOneVerdict{} the interval; holding $\gamma=1$ costs at most
+\GammaOneNRMSECost{} in NRMSE on any of the three series. With $\gamma=1$ the
+reaction is dose-reciprocal but diffusion is not, since it runs on wall-clock
+time, so the $\gamma=1$ twin still predicts an intensity trend at constant
+dose; Fig.~\ref{fig:twin}(e) shows both fits against the data.
+
+\subsection{The gain under calibrated and published parameters}
+\label{sec:posterior}
+Two recomputations replace the illustrative medium. First, holding every other
+parameter at its default, we set $D_0$ and $\sigma$ to the values published
+for Bayfol HX~\cite{bruder2017bayfol} and for AA/PVA~\cite{gleeson2011comparison} and repeat the paired comparison at
+\LOneNCells{} headline cells ($B_c=2$, $4$, $8$); MIL beats the media-blind
+design in \LOneNPositive{} of them, with gains from \LOneGainMin{} to
+\LOneGainMax\,dB. Second, we draw the medium from the calibration posterior
+of Section~\ref{sec:calibration} (\NPosteriorDraws{} draws per fit group,
+\PostNSeeds{} seed per draw; estimate: \PostEstimateKind) and design and score
+both arms on each draw. MIL wins in \PostFracWin\% of draws, with a median gain
+of \PostMedianGain\,dB and a 95\% interval of \PostGainCILo{} to
+\PostGainCIHi\,dB. These distributions, not the nominal grid, carry the
+headline claim of the abstract.
+
+\subsection{What this establishes, and what it does not}
+The evidence has three levels, and the paper claims the first two. Tested
+against measurement: the recording model, fitted to measurements from several
+laboratories and media, predicts measurements it was not fitted to
+(Sections~\ref{sec:crossk} and~\ref{sec:reciprocity}). Predicted: the design
+gain is an output of that tested model, carried over its calibration
+uncertainty (Section~\ref{sec:posterior}). Untested: whether the gain appears
+in a real film. No recording here tests that; the experiment, and the outcomes
+that would count against the model, are fixed before any exposure in
+Supplement~1, Section~S14.
 
 \section{Design guidelines and calibration protocol}
 \label{sec:guidelines}
@@ -739,9 +830,9 @@ $k_{\text{bleach}}$ jointly rather than assuming it: holding it at a nominal
 value made our own fit degenerate, with $\kappa$ saturating the medium before
 the first measured dose (Supplement 1, Section S9). Take $\Delta n_{\max}$ from
 the same experimental condition as the curve being fitted, never from a
-separate experiment on nominally the same material; two fits that differ in
-this respect disagreed by \BayfolDnMaxRatio$\times$
-(Section~\ref{sec:twin-validation}).
+separate experiment on nominally the same material; fits of one commercial
+material from different papers disagreed by up to
+\BayfolGroupDnMaxRatio$\times$ (Section~\ref{sec:calibration}).
 
 \textbf{Step 3: measure at more than one spatial frequency.} $D_0$ and
 $\sigma$ act only through the spatial-frequency dependence, so a single-$K$
@@ -762,56 +853,49 @@ time is limited, spend it on the index budget and the dose response, not on the
 non-local length.
 
 \textbf{Step 5: budget the compute.} Designing through the model cost about
-\ComputeMatchRatio$\times$ per iteration here, and the advantage survives giving
-the media-blind baseline that factor more iterations
-(Section~\ref{sec:compute-matched}). At the grid size used, a design is minutes
-on a laptop GPU, which is small against the cost of a wasted film.
+\ComputeMatchRatio$\times$ per iteration here, the advantage survives giving the
+baseline that factor more iterations (Section~\ref{sec:compute-matched}), and a
+design takes minutes on a laptop GPU.
 
-\textbf{When not to use the method.} If the recording geometry is slanted,
-since nothing here was run at $\phi\ne0$ beyond the sweep itself; if the target
+\textbf{When not to use the method.} If the geometry is slanted; if the target
 spatial frequency is at the top of the tested range; if $\Delta n_{\max}$ is
-not known to better than a factor of two under the recording condition; or if
-the application sits at the very lowest spatial frequencies and a calibrated
-pointwise saturating model is already available, since that surrogate recovers
-\SATFracLowKMin--\SATFracLowKMax\% of the gain there
-(Section~\ref{sec:baselines}) for a fraction of the modelling effort.
+not known to within a factor of two under the recording condition; or, at the
+lowest spatial frequencies, if a calibrated pointwise saturating model is
+available, since it recovers \SATFracLowKMin--\SATFracLowKMax\% of the gain
+there (Section~\ref{sec:baselines}).
 
 \section{Limitations}
 \label{sec:discussion}
-\textbf{No physical recording.} All results are simulation outputs of one model
-family. Whether the gains transfer to a physical photopolymer is untested; the
-decisive experiment, recording optimized and media-blind exposures in a
-characterized medium and comparing the measured reconstructions, is future
-work. What the multi-parameter miscalibration and sensitivity studies do cover
-is the question a laboratory would ask next: how wrong the model can be before
-the benefit disappears, and which parameter that depends on.
+\textbf{No physical recording.} All design results are simulation outputs of
+one model family, calibrated on published measurements. Whether the gains
+transfer to a physical photopolymer is untested; the decisive experiment,
+recording optimized and media-blind exposures in one film and comparing
+measured diffraction efficiencies, is specified in advance in Supplement~1,
+Section~S14 but not reported. What the calibration, the posterior gain and the
+miscalibration studies do cover is how wrong the model can be before the
+benefit disappears, and which parameter that depends on.
 
-\textbf{Validation breadth.} The twin is compared with one commercial medium at
-one spatial frequency, in two views of the same recording condition, one of
-which is itself a model output, and the points were read visually rather than
-with a calibrated digitizer. Transfer across $K$ and across media is untested,
-which is exactly the measurement Step~3 of Section~\ref{sec:guidelines} asks a
-calibrating laboratory to make.
+\textbf{Validation breadth.} The calibration rests on published curves, digitized
+by us, whose intensity and axis calibrations we cannot check beyond the
+systematic terms of Section~\ref{sec:data}. The held-out tests cover spatial
+frequency and writing intensity within the media of Table~\ref{tab:datasets};
+transfer to a medium not in that table is untested, and Step~3 of
+Section~\ref{sec:guidelines} states what a laboratory must measure first.
 
 \textbf{Geometry and targets.} One-dimensional transverse recording of binary
 bar targets in unslanted gratings, with one default medium and three seeds per
-cell. The readout itself is not the limitation here: the beam propagation used
-in the design loop agrees with RCWA~\cite{moharam1981rigorous} (computed with
-TORCWA~\cite{kim2023torcwa}) to at worst \BPMRCWAMaxDev{} in first-order
-fraction across the slant range (Section~\ref{sec:slant}). The closed-form
-Kogelnik reference is the weaker tier: over a \RCWAVGridNCases-case grid of
-$K$, $\Delta n$, polarization and slant it deviates by at most
-\RCWAUnslantedMaxDev{} in diffraction efficiency for unslanted geometries and
-by up to \RCWAVGridMaxDev{} at a $20^\circ$ slant (Supplement 1, Section S5),
-and it is used only as a cross-check, never inside the design loop. What
-restricts the headline results to unslanted gratings is therefore the
-recording model and the benchmark, which were run at $\phi=0$ throughout, not
-the propagator.
+cell. The readout is not what restricts the geometry: it agrees with
+RCWA~\cite{moharam1981rigorous} (computed with TORCWA~\cite{kim2023torcwa}) to
+at worst \BPMRCWAMaxDev{} across the slant range (Section~\ref{sec:slant}),
+and the Kogelnik expression, which deviates by up to \RCWAVGridMaxDev{} at a
+$20^\circ$ slant (Supplement 1, Section S5), is used only as a cross-check.
 
 \textbf{Model and statistics.} The recorded profile is uniform through depth
 except in the Beer--Lambert check; diffusion uses a spatially averaged
 coefficient; the index map and its shape constant are modelling choices;
-shrinkage is a placeholder; the medium parameters are illustrative; and the
+shrinkage is a placeholder; the medium parameters of the main grid are
+illustrative (Section~\ref{sec:posterior} replaces them for the headline
+cells only); and the
 factorial covers interactions among the saturating mechanisms only. Three
 seeds per cell measure initialization sensitivity, which is small here; model
 and parameter error are probed only by the miscalibration and sensitivity
@@ -822,8 +906,10 @@ features between grid points, such as the zero crossing at $B_c=2$.
 \label{sec:conclusion}
 In simulation, designing the exposure of a write-once volume photopolymer
 through a differentiable NPDD and beam-propagation model improves on
-media-blind design in \MOneNPositive{} of \MOneNCells{} unslanted grating
-cells, by up to \MaxGainEightX\,dB at low spatial frequency, and removes the
+media-blind design in \PostFracWin\% of draws from a parameter posterior
+calibrated on \NMeasuredSeries{} published measured series (median
+\PostMedianGain\,dB), and at nominal parameters in \MOneNPositive{} of
+\MOneNCells{} unslanted grating cells, by up to \MaxGainEightX\,dB at low spatial frequency, and removes the
 exposures that fall more than \WastedMediaThreshDB\,dB short of an oracle
 reference. The gain requires a nonlinear dose response but no particular
 saturating mechanism, which means a laboratory need not identify its medium's
@@ -833,9 +919,9 @@ on the recorded index budget $\Delta n_{\max}$, a several-fold underestimate of
 which reverses the benefit. Its dependence on fringe slant is optical rather than
 algorithmic: the gain peaks where a tilt of $\arcsin(K\lambda/4\pi n_0)$ brings
 the normally illuminated grating onto Bragg, and collapses once it detunes past
-that angle, a correspondence confirmed against RCWA. The calibration protocol
-of Section~\ref{sec:guidelines} states the minimum measurement set; testing
-these predictions in a recorded medium is the next step.
+that angle, a correspondence confirmed against RCWA. Section~\ref{sec:guidelines} states the minimum calibration set, and
+Supplement~1, Section~S14 the experiment that would test these predictions in
+a real film.
 
 \begin{backmatter}
 
@@ -845,8 +931,8 @@ This research received no external funding.
 \bmsection{Acknowledgment}
 The author used Claude (Anthropic; Claude Code with the Claude Sonnet 5 and
 Claude Opus 4.8, 5 and 5.5 models) to write and debug simulation and analysis
-code, to read the data points digitized in Section~\ref{sec:twin-validation},
-and to draft and edit the text; the author reviewed all outputs and takes full
+code and to draft and edit the text; all data points were digitized by the
+author with WebPlotDigitizer; the author reviewed all outputs and takes full
 responsibility for the content.
 
 \bmsection{Disclosures}

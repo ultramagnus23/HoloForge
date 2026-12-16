@@ -21,10 +21,68 @@ bayfol_hx_405nm.yaml:
     units: cm^2/s
     source: "Bruder, Faecke & Roelle, Polymers 9, 472 (2017)"
     note: "D_ex, the value configs/media/bayfol_hx_405nm.yaml already carries"
-  # TODO (WP0, Chaitanya): transcribe Gleeson et al. 2011 Table 8 (BMS):
-  # one D0 entry per spatial frequency (Dm0, cm^2/s) and the non-local
-  # response length (nm; the paper's mean is 9.2 nm). Check whether the
-  # table gives a length or a variance and set `kind` accordingly.
+  # Gleeson et al. 2011 Table 8 (BMS), transcribed 16 Dec 2026 from the author-archived PDF
+  # text; check against the published table.
+  - parameter: D0
+    value: 2.2e-10
+    units: cm^2/s
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 8, 500 lines/mm"
+    note: "Dm0, the authors' own NPDD fit (BMS, a Bayfol HX-type acrylate); transcribed from the table"
+  - parameter: sigma
+    value: 9.0
+    units: nm
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 8, 500 lines/mm"
+    note: "non-local response, column header prints sigma in nm (BMS, a Bayfol HX-type acrylate); authors' fit"
+  - parameter: D0
+    value: 2.0e-10
+    units: cm^2/s
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 8, 1000 lines/mm"
+    note: "Dm0, the authors' own NPDD fit (BMS, a Bayfol HX-type acrylate); transcribed from the table"
+  - parameter: sigma
+    value: 9.0
+    units: nm
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 8, 1000 lines/mm"
+    note: "non-local response, column header prints sigma in nm (BMS, a Bayfol HX-type acrylate); authors' fit"
+  - parameter: D0
+    value: 1.9e-10
+    units: cm^2/s
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 8, 1428 lines/mm"
+    note: "Dm0, the authors' own NPDD fit (BMS, a Bayfol HX-type acrylate); transcribed from the table"
+  - parameter: sigma
+    value: 10.0
+    units: nm
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 8, 1428 lines/mm"
+    note: "non-local response, column header prints sigma in nm (BMS, a Bayfol HX-type acrylate); authors' fit"
+  - parameter: D0
+    value: 2.1e-10
+    units: cm^2/s
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 8, 2000 lines/mm"
+    note: "Dm0, the authors' own NPDD fit (BMS, a Bayfol HX-type acrylate); transcribed from the table"
+  - parameter: sigma
+    value: 11.0
+    units: nm
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 8, 2000 lines/mm"
+    note: "non-local response, column header prints sigma in nm (BMS, a Bayfol HX-type acrylate); authors' fit"
+  - parameter: D0
+    value: 2.21e-10
+    units: cm^2/s
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 8, 2500 lines/mm"
+    note: "Dm0, the authors' own NPDD fit (BMS, a Bayfol HX-type acrylate); transcribed from the table"
+  - parameter: sigma
+    value: 8.0
+    units: nm
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 8, 2500 lines/mm"
+    note: "non-local response, column header prints sigma in nm (BMS, a Bayfol HX-type acrylate); authors' fit"
+  - parameter: D0
+    value: 1.87e-10
+    units: cm^2/s
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 8, 3000 lines/mm"
+    note: "Dm0, the authors' own NPDD fit (BMS, a Bayfol HX-type acrylate); transcribed from the table"
+  - parameter: sigma
+    value: 8.0
+    units: nm
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 8, 3000 lines/mm"
+    note: "non-local response, column header prints sigma in nm (BMS, a Bayfol HX-type acrylate); authors' fit"
 
 pva_aa_405nm.yaml:
   - parameter: sigma
@@ -33,5 +91,65 @@ pva_aa_405nm.yaml:
     kind: variance
     source: "Bruder, Faecke & Roelle, Polymers 9, 472 (2017), text accompanying Fig. 5"
     note: "acrylamide photopolymer in Bruder's comparison; not necessarily Gleeson's AA/PVA"
-  # TODO (WP0, Chaitanya): transcribe Gleeson et al. 2011 Table 6 (AA/PVA):
-  # Dm0 per spatial frequency and the non-local response (mean 61.3 nm).
+  # Gleeson et al. 2011 Table 6 (AA/PVA), transcribed 16 Dec 2026 from the author-archived PDF
+  # text; check against the published table.
+  - parameter: D0
+    value: 3.0e-11
+    units: cm^2/s
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 6, 500 lines/mm"
+    note: "Dm0, the authors' own NPDD fit (AA/PVA); transcribed from the table"
+  - parameter: sigma
+    value: 60
+    units: nm
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 6, 500 lines/mm"
+    note: "non-local response, column header prints sigma in nm (AA/PVA); authors' fit"
+  - parameter: D0
+    value: 1.0e-11
+    units: cm^2/s
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 6, 1000 lines/mm"
+    note: "Dm0, the authors' own NPDD fit (AA/PVA); transcribed from the table"
+  - parameter: sigma
+    value: 68
+    units: nm
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 6, 1000 lines/mm"
+    note: "non-local response, column header prints sigma in nm (AA/PVA); authors' fit"
+  - parameter: D0
+    value: 3.0e-11
+    units: cm^2/s
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 6, 1428 lines/mm"
+    note: "Dm0, the authors' own NPDD fit (AA/PVA); transcribed from the table"
+  - parameter: sigma
+    value: 55
+    units: nm
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 6, 1428 lines/mm"
+    note: "non-local response, column header prints sigma in nm (AA/PVA); authors' fit"
+  - parameter: D0
+    value: 2.0e-11
+    units: cm^2/s
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 6, 2000 lines/mm"
+    note: "Dm0, the authors' own NPDD fit (AA/PVA); transcribed from the table"
+  - parameter: sigma
+    value: 60
+    units: nm
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 6, 2000 lines/mm"
+    note: "non-local response, column header prints sigma in nm (AA/PVA); authors' fit"
+  - parameter: D0
+    value: 3.0e-11
+    units: cm^2/s
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 6, 2500 lines/mm"
+    note: "Dm0, the authors' own NPDD fit (AA/PVA); transcribed from the table"
+  - parameter: sigma
+    value: 65
+    units: nm
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 6, 2500 lines/mm"
+    note: "non-local response, column header prints sigma in nm (AA/PVA); authors' fit"
+  - parameter: D0
+    value: 3.0e-11
+    units: cm^2/s
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 6, 3000 lines/mm"
+    note: "Dm0, the authors' own NPDD fit (AA/PVA); transcribed from the table"
+  - parameter: sigma
+    value: 60
+    units: nm
+    source: "Gleeson et al., Opt. Express 19, 26325 (2011), Table 6, 3000 lines/mm"
+    note: "non-local response, column header prints sigma in nm (AA/PVA); authors' fit"

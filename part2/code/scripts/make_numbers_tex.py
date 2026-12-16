@@ -23,6 +23,9 @@ HERE = os.path.dirname(__file__)
 ROOT = os.path.join(HERE, "..")
 sys.path.insert(0, ROOT)
 
+sys.path.insert(0, HERE)
+from v3_numbers import build_v3_macros  # noqa: E402
+
 PAPER_NUMBERS_PATH = os.path.join(ROOT, "results", "summary", "paper_numbers.json")
 OUT_PATH = os.path.join(ROOT, "..", "paper", "numbers.tex")
 
@@ -936,7 +939,8 @@ def main():
           + build_r1_macros() + build_wp3_baseline_macros() + build_wp4_macros()
           + build_wp5_macros() + build_wp6_macros()
           + build_path7_macros(paper_numbers)
-          + build_applied_optics_macros(paper_numbers))
+          + build_applied_optics_macros(paper_numbers)
+          + build_v3_macros())
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     with open(OUT_PATH, "w") as f:
         f.write(tex)

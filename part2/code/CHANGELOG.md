@@ -1,6 +1,32 @@
 # Changelog
 
-## Revision v3, Optics Continuum transfer (in progress, branch `revision-v3`)
+## Revision v3, new submission to JOSA B (in progress, branch `revision-v3`)
+
+Target changed 16 Dec 2026 from an Optics Continuum transfer to a new JOSA B
+submission: the authors pay no publication charges, and Optics Continuum
+charges an APC. JOSA B charges nothing up to 10 published pages. The
+manuscript is trimmed to fit 10 pages in the two-column layout
+(`scripts/make_lengthcheck.py`), and `paper/response_to_editor.md` is now
+`paper/changes_since_applied_optics.md`. Added the posterior-gain tier P1
+(`experiments/manifest.py`) and its summary `analysis/posterior_gain.py`.
+
+Added 16 Dec 2026 (making the JOSA B version complete once the data are in):
+`runner/holorun.py paper` runs data check, fits, L1 and P1 runs, summaries,
+numbers, a claims check, figures and PDFs in one command;
+`scripts/check_claims.py` checks each sentence of the manuscript against the
+number that fills it, with thresholds fixed before any result existed;
+`figures/make_all.py` gains Fig. 5 (multi-dataset validation), which stays
+absent, and the manuscript shows [PENDING], until the WP1 result exists;
+`fit_multidataset.py` stores a per-series bootstrap band for that figure.
+Gleeson et al. 2011 Tables 6 and 8 are transcribed from the paper's text
+(saturated n1 per spatial frequency; D_m0 and sigma into
+`published_parameters.yaml`), and tier L1's AA/PVA transport values now come
+from Table 6 (D0 2.3e-11 cm^2/s, sigma 61 nm; was 1e-10 cm^2/s and 62 nm, no
+L1 result existed). `scripts/set_field.py` sets one YAML field across files;
+`data/literature/ONE_SITTING.md` lists the remaining digitizing.
+`docs/recording_option_costed.md` costs the Tier A recording. The manuscript
+now states three levels of evidence (tested, predicted, untested) in
+Sec. 5.5 and in the abstract's last sentence.
 
 Applied Optics rejected manuscript 622884 on 26 November 2026. The editor
 asked for practical data the reader can trust: more than one eye-digitized
@@ -29,7 +55,7 @@ and validation code; none of them changes a committed number yet.
   `data/recording/` (README and plan template), `tests/test_recording.py`
   (end to end on a synthetic film). `fit_multidataset.py` gained
   `--data-dir` so the calibration exposures can be fitted from
-  `data/recording/series/`. `paper/response_to_editor.md` is a skeleton of
+  `data/recording/series/`. `paper/changes_since_applied_optics.md` (was `response_to_editor.md`) is a skeleton of
   the response letter.
 - **Physics addition: after-cure readout** (audit, 13 Dec 2026). The
   recording model stopped at the end of the exposure, but several literature

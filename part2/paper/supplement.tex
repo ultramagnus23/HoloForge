@@ -3,6 +3,7 @@
 \journal{opticajournal}
 \articletype{Supplemental Document}
 \usepackage{amsmath,booktabs}
+\usepackage{xcolor}
 \input{numbers}
 
 \renewcommand{\thesection}{S\arabic{section}}
@@ -25,8 +26,9 @@ mechanism factorial including its unmatched conditions, the slice-count and
 slant tables, the miscalibration, compute-matched, target and noise studies,
 the RCWA check of the closed-form readout, the twin fits with the dye-bleaching
 rate held, implementation checks, the conventions behind the direct comparison
-of the design loop's beam propagation with RCWA, and a map from every reported
-result to the files and scripts that produce it. The main article is self-contained; nothing
+of the design loop's beam propagation with RCWA, a map from every reported
+result to the files and scripts that produce it, the calibration by fit group,
+and the recording protocol. The main article is self-contained; nothing
 here is needed to follow it. Section, figure and table numbers without an
 ``S'' refer to the main article.
 \end{abstract*}
@@ -323,15 +325,20 @@ random binary & \SFourGainRandomBinaryTwoX{} [\SFourBootCILoRandomBinaryTwoX, \S
 
 \section{Twin fits with the dye-bleaching rate held}
 \label{sec:s9}
-Figure~\ref{fig:s5} shows the fits with only $\kappa$ and $\Delta n_{\max}$ free
-and $k_{\text{bleach}}=0.2$ held (best of ten random starts). For the Bayfol HX
-model curve the fit reproduces the rise and decline (NRMSE
+This section documents why $k_{\text{bleach}}$ is fitted rather than held
+(Step~2 of the main article's Section~6). Figure~\ref{fig:s5} shows single-curve
+fits with only $\kappa$ and $\Delta n_{\max}$ free and $k_{\text{bleach}}=0.2$
+held (best of ten random starts), on the Bruder et al.\ series re-digitized
+with WebPlotDigitizer. The source's kinetic-model curve is fitted here only to
+show the fitting behaviour; it is a model output and is not evidence about the
+medium. For it the fit reproduces the rise and decline (NRMSE
 \NRMSEBruderGrowthDnKSim). For the measured series the optimum (NRMSE
 \NRMSEBruderGrowthDnKExp) is degenerate: the fitted $\kappa$ saturates the medium
 before the first measured dose, so the twin returns an almost constant
 $\Delta n_1$, and the fitted $\Delta n_{\max}$ (\HoldoutAExpDnMax) is
 \BayfolDnMaxRatio$\times$ that of the model-curve fit (\HoldoutASimDnMax).
-Freeing $k_{\text{bleach}}$ removes the degeneracy (Fig.~5). The PQ/PMMA curve
+Freeing $k_{\text{bleach}}$ removes the degeneracy, which is why the joint
+calibration of the main article's Section~5 fits it. The PQ/PMMA curve
 of Hsieh et al.~\cite{hsieh2022pqpmma} is the source's own kinetic-model output
 at $K=24.94$\,rad/\textmu m, outside the tested range, and is still rising at the
 end of the record, so $\Delta n_{\max}$ is under-constrained; its fit (NRMSE
@@ -451,12 +458,80 @@ Miscalibration, joint draws, depth absorption, Fig.~S6 & S3, S6, S7 (\texttt{exp
 Parameter sensitivity ranking, Fig.~4 & S3, S6 via \texttt{analysis/sensitivity.py} $\rightarrow$ \texttt{results/applied\_optics/sensitivity.json} \\
 Re-optimized parameter sensitivity & S2R \\
 Targets and noise, Table~S5 & S4, S5 \\
-Twin fits and held-out prediction, Figs.~5 and S5 & \texttt{experiments/fit\_literature\_curves.py}, \texttt{fit\_twin\_holdout.py}; digitized data in \texttt{data/literature/} \\
+Dataset counts and digitizing check (main Section~5.1) & \texttt{scripts/v3\_numbers.py} on \texttt{data/literature/} (CSV and YAML per series) \\
+Joint calibration, identifiability, Fig.~5(a)--(c), Section~S13 & \texttt{experiments/fit\_multidataset.py} $\rightarrow$ \texttt{results\_multidataset\_fit.json} \\
+Prediction across spatial frequency, Fig.~5(d) & \texttt{experiments/predict\_cross\_k.py} $\rightarrow$ \texttt{results\_cross\_k\_prediction.json} \\
+Reciprocity, Fig.~5(e) & \texttt{experiments/fit\_reciprocity.py} $\rightarrow$ \texttt{results\_reciprocity.json} \\
+Gain at published transport values & L1; \texttt{analysis/literature\_transport.py} $\rightarrow$ \texttt{results/summary/literature\_transport.json} \\
+Gain over the calibration posterior & P1; \texttt{results/summary/posterior\_gain.json} \\
+Single-curve fits with $k_{\text{bleach}}$ held, Fig.~S5 & \texttt{experiments/fit\_literature\_curves.py} \\
 RCWA check, Fig.~S4 & \texttt{experiments/rcwa\_crosscheck.py} \\
 Medium and simulation parameters (Table~1) & \texttt{experiments/manifest.py}, \texttt{configs/media/} \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\section{Calibration by fit group}
+\label{sec:s13}
+% WP1: this section is filled from results_multidataset_fit.json. The table
+% body below is generated, not typed; until WP1 has run it is a placeholder.
+For each fit group of the main article's Section~5.2, the free parameters,
+their bootstrap medians and 95\% intervals over \NBootResamples{} resamples,
+the identifiability class, and, where the source publishes them, the
+published $D_0$ and non-local length beside the fitted ones. The bootstrap
+includes the whole-series systematic terms (intensity \SysIntensityPct\%,
+$\Delta n$ scale \SysYScalePct\%, $1\sigma$). Parameters that the data do
+not constrain are reported as such and are not used to draw the posterior of
+the main article's Section~5.5 beyond their bootstrap spread.
+
+\begin{center}
+\fbox{\parbox{0.9\linewidth}{\centering\textcolor{red}{[PENDING WP1: per-group
+calibration table generated from results\_multidataset\_fit.json]}}}
+\end{center}
+
+\section{Recording protocol}
+\label{sec:s14}
+The experiment that would test the central claim in a real film is specified
+here before any exposure; the full protocol, with equipment, geometry and
+data handling, is \texttt{docs/recording\_protocol.md} in the released
+repository, and any change after the first exposure is reported as a dated
+amendment.
+
+\textbf{What it tests.} A two-beam interferometer writes one sinusoid,
+$E(x)=E_0(1+V\cos Kx)$, so its only design variables are the mean dose $E_0$
+and the visibility $V$, and it reaches only the $B_c=2$ cells. The minimum
+experiment therefore tests the mechanism behind the headline numbers, not the
+numbers themselves: whether choosing $(E_0,V)$ through the calibrated
+recording model hits a target grating strength better than choosing them
+through a linear dose response, which is the media-blind assumption of the
+main article.
+
+\textbf{Design.} Unslanted transmission gratings in one commercial
+self-developing photopolymer. A dose series at one spatial frequency
+calibrates the twin; the twin then predicts the dose response at a second
+spatial frequency, and three targets (one in the linear regime as a control,
+two where the model predicts saturation and diffusion bend the response) are
+written at both spatial frequencies with the model design, the linear design
+and, at the second frequency, a lookup design read directly off the measured
+calibration curve. Every design pair is written twice, in random order, and
+the person measuring diffraction efficiency does not know which design a
+sample received. Predictions are committed before the test exposures.
+
+\textbf{Outcome rules, fixed before exposure.} Primary endpoint: the
+\param{8} design pairs at the two non-control targets. The model design
+supports the claim if it has the smaller miss in at least \param{7} of
+\param{8} (one-sided sign test); it counts against the claim if it wins
+\param{4} or fewer, or if its median miss exceeds the linear design's; anything
+else is reported as inconclusive. Secondary endpoints are the cross-$K$
+prediction (supports transfer if at least \param{75}\% of points fall inside
+the prediction band with median relative error within $\pm$\param{20}\%;
+against it below \param{50}\% or beyond $\pm$\param{40}\%) and the model design
+against the lookup design at the second frequency. Whatever the outcome, it is
+reported with the prominence a success would get.
+
+% WP5: if the recording is done, replace this paragraph with the result and
+% move the verdict into the main text (RecVerdict, RecMILWins, RecNPairs).
+\textbf{Status.} No exposure has been made for this article.
 
 \bibliography{refs}
 
