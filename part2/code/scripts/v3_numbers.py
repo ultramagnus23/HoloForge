@@ -1,5 +1,5 @@
 r"""
-v3_numbers.py -- macros for the Optics Continuum revision (revision v3, WP6).
+v3_numbers.py -- macros for the JOSA B resubmission (revision v3, WP6).
 
 Called by scripts/make_numbers_tex.py. Every macro the revised manuscript and
 the response letter need from WP0 to WP5 is emitted here, from the result file
@@ -269,7 +269,7 @@ def _wp5(L):
 
 
 def build_v3_macros() -> str:
-    L = ["\n% --- Revision v3 (Optics Continuum): WP0-WP5 macros, scripts/v3_numbers.py ---\n"]
+    L = ["\n% --- Revision v3 (JOSA B): WP0-WP5 macros, scripts/v3_numbers.py ---\n"]
     _TAG["wp"] = "WP1"
     si, sy = _sys_constants()
     L.append(_macro("SysIntensityPct", _pct(si)))

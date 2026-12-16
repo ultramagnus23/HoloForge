@@ -1,6 +1,14 @@
 # Changelog
 
-## Revision v3, Optics Continuum transfer (in progress, branch `revision-v3`)
+## Revision v3, new submission to JOSA B (in progress, branch `revision-v3`)
+
+Target changed 16 Dec 2026 from an Optics Continuum transfer to a new JOSA B
+submission: the authors pay no publication charges, and Optics Continuum
+charges an APC. JOSA B charges nothing up to 10 published pages. The
+manuscript is trimmed to fit 10 pages in the two-column layout
+(`scripts/make_lengthcheck.py`), and `paper/response_to_editor.md` is now
+`paper/changes_since_applied_optics.md`. Added the posterior-gain tier P1
+(`experiments/manifest.py`) and its summary `analysis/posterior_gain.py`.
 
 Applied Optics rejected manuscript 622884 on 26 November 2026. The editor
 asked for practical data the reader can trust: more than one eye-digitized
@@ -29,7 +37,7 @@ and validation code; none of them changes a committed number yet.
   `data/recording/` (README and plan template), `tests/test_recording.py`
   (end to end on a synthetic film). `fit_multidataset.py` gained
   `--data-dir` so the calibration exposures can be fitted from
-  `data/recording/series/`. `paper/response_to_editor.md` is a skeleton of
+  `data/recording/series/`. `paper/changes_since_applied_optics.md` (was `response_to_editor.md`) is a skeleton of
   the response letter.
 - **Physics addition: after-cure readout** (audit, 13 Dec 2026). The
   recording model stopped at the end of the exposure, but several literature

@@ -2,11 +2,15 @@
 \usepackage[letterpaper,margin=0.9in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{newtxtext,newtxmath}
+\usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 \input{numbers}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.5em}
 \pagestyle{empty}
+
+% DRAFT for a new submission to JOSA B. Every number is a numbers.tex macro;
+% the letter cannot go out while any [PENDING ...] remains.
 
 \begin{document}
 
@@ -14,12 +18,12 @@
 Chaitanya Tripathi, Ashoka University, Sonipat, Haryana 131029, India\\
 \href{https://orcid.org/0009-0002-4094-0323}{ORCID 0009-0002-4094-0323} $\cdot$
 \href{mailto:chaitanya.tripathi_ug2025@ashoka.edu.in}{chaitanya.tripathi\_ug2025@ashoka.edu.in}\\
-21 October 2026
+\today
 \end{flushright}
 
-Professor Peter E. Andersen, Editor-in-Chief, \textit{Applied Optics}
+The Editors, \textit{Journal of the Optical Society of America B}
 
-Dear Professor Andersen,
+Dear Editors,
 
 I am submitting ``Media-in-the-loop holography: designing photopolymer
 exposures through a differentiable recording model'' for consideration as a
@@ -27,61 +31,62 @@ Research Article.
 
 A laboratory recording a volume hologram in a photopolymer must choose the
 exposure before the medium distorts the target, and can measure the error only
-once it is permanent; camera-in-the-loop correction, which solves the
-equivalent problem on a spatial light modulator, is unavailable. The manuscript
-asks what is gained by designing the exposure through a model of the recording
-instead, and answers three practical questions: when it is worth doing, when it
-stops working, and what has to be measured first. The gain over a media-blind
-design is positive in \MOneNPositive{} of \MOneNCells{} grid cells, up to
-\MaxGainEightX\,dB, and removes every exposure falling more than
-\WastedMediaThreshDB\,dB short of an oracle reference, which is the benefit
-that matters when each attempt consumes a film. Section~6 is a step-by-step
-calibration protocol with the minimum measurement set and the conditions for
-not using the method; Section~4.6 states the geometric boundary and identifies
-its cause. The work fits \textit{Applied Optics} in both of the ways the
-journal asks for: it gives design guidelines, and it explains the limits of
-implementing theory.
+once it is permanent, so the camera-in-the-loop correction used on spatial light
+modulators is unavailable. The manuscript asks what is gained by designing the
+exposure through a model of the recording instead, and answers three practical
+questions: when it is worth doing, when it stops working, and what has to be
+measured first. At nominal parameters the gain over a media-blind design is
+positive in \MOneNPositive{} of \MOneNCells{} grating cells, up to
+\MaxGainEightX\,dB. Over a parameter posterior calibrated on
+\NMeasuredSeries{} published measured series from \NPapers{} papers, the design
+through the model wins in \PostFracWin\% of draws, with a median gain of
+\PostMedianGain\,dB. Section~6 turns the results into a step-by-step calibration
+protocol, including when not to use the method.
 
-\textbf{Previous submission, disclosed in full.} An earlier version was
-submitted to \textit{JOSA A} as manuscript ID 620231 and declined on 15 October
-2026 by the Editor-in-Chief at the editorial stage, on the grounds that the
-research area lies outside that journal's direct scope and that \textit{JOSA A}
-restricts papers relying on computer-simulated results. It was not sent for
-peer review, no reviews were returned, and no scientific objection to the work
-was raised. I can supply the decision letter.
+The work fits \textit{JOSA B} because its subject is volume holography in
+photopolymers, treated as a computational inverse-design problem. It joins the
+non-local polymerization-driven diffusion model of recording to a
+differentiable beam-propagation readout, which is checked against rigorous
+coupled-wave analysis to within \BPMRCWAMaxDev{} in first-order fraction across
+the full slant range.
 
-\textbf{What has changed since.} The manuscript now quantifies which recording
-parameters the gain depends on, by two independent routes that agree, and finds
-the medium's index budget dominating the other three by more than a factor of
-three, with a several-fold underestimate reversing the benefit. It also
-explains the method's dependence on fringe slant rather than merely reporting
-it. The gain rises to a peak and then collapses, and both features follow from
-one closed form: a fringe tilt of $\arcsin(K\lambda/4\pi n_0)$, the Bragg angle
-itself, brings a normally illuminated grating onto the Bragg condition. That
-predicts the peak angle at each tested spatial frequency with nothing fitted,
-and the measurements agree. Supporting this, the split-step beam propagation
-used inside the design loop is now compared with rigorous coupled-wave analysis
-directly, across the full slant range, rather than only through the
-closed-form reference as before; the two agree to within 0.04 in first-order
-fraction everywhere. The main text is self-contained; Supplement~1 keeps only
-full derivations and extra sweeps.
+\textbf{Previous submissions, disclosed in full.} An earlier version was
+submitted to \textit{JOSA A} (manuscript 620231) and declined on 15 October 2026
+at the editorial stage as outside that journal's scope, with no reviews. A
+revised version was submitted to \textit{Applied Optics} (manuscript 622884)
+and declined on 25 November 2026. The Topical Editor judged the modelling
+careful but the evidence beneath it too thin: the model rested on one
+dose--response curve of one medium at one spatial frequency, read by eye from a
+figure, half of which was itself a model output, and no physical recording
+supported the central claim. I can supply both decision letters.
 
-The limitations are stated plainly. The study is in simulation; no hologram has
-been recorded. The model is compared with published dose-response data for one
-commercial photopolymer at one spatial frequency, and the manuscript says why
-that is not enough to establish transfer across spatial frequency or across
-media, making that measurement the first item of the protocol it recommends to
-others. Every number is generated by script from released per-job result files,
-and the code and raw results are public.
+\textbf{What has changed in response.} Every data point is now read from
+published figures with WebPlotDigitizer on calibrated axes or transcribed from
+published tables, and the earlier eye-read and model-output curves are
+removed. The model is calibrated jointly on \NMeasuredSeries{} measured series
+covering \NMedia{} media and \NSpatialFreq{} spatial frequencies, with
+whole-series intensity and axis systematics in every interval and a report of
+which parameters the data does and does not constrain. It is then tested on
+measurements it was not fitted to, across spatial frequency (median error
+\CrossKMedErr\%) and across writing intensity, and the headline gain is
+recomputed over the calibrated posterior. Results that do not favour the model
+are reported with the same prominence as those that do.
 
-The manuscript is original, is not under consideration elsewhere, and runs to
-\param{9} pages in the two-column journal layout, with five figures, three
-tables and a supplemental document. Part~1, a companion study on phase-only
-computer-generated holography with idealized modulators, is a cited Optica Open
-preprint and does not overlap with these results. I declare no conflicts of
-interest and received no external funding; use of a generative AI assistant is
-disclosed in the Acknowledgment, as Optica policy requires. Suggested
-reviewers are entered in Prism.
+\textbf{What has not changed.} No hologram has been recorded; the study remains
+in simulation, calibrated and tested against published measurements. The
+experiment that would test the central claim directly, recording both
+exposures in one film, is specified in advance in Supplement~1, Section~S14,
+together with the result that would count against the model. Every number is
+generated by script from released per-job result files, and the code, data and
+raw results are public.
+
+The manuscript is original, is not under consideration elsewhere, and fits
+within \param{10} pages in the two-column journal layout, with five figures,
+four tables and a supplemental document. Part~1, a companion study on
+phase-only computer-generated holography with idealized modulators, is a cited
+Optica Open preprint and does not overlap with these results. I declare no
+conflicts of interest and received no external funding; use of a generative AI
+assistant is disclosed in the Acknowledgment, as Optica policy requires.
 
 Thank you for considering the manuscript.
 

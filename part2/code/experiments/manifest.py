@@ -706,6 +706,72 @@ def build_L1_jobs(n_x: int = 1024, n_iters: int = 800, converge_tol: float = 1e-
     return jobs
 
 
+# P1 (WP4, written 16 Dec 2026 before any WP1 result exists): the headline
+# cells with the medium drawn from the WP1 calibration posterior. For each
+# fit group in results_multidataset_fit.json, `n_draws` bootstrap draws (fixed
+# seed, posterior_to_twin.twin_media_from_fit) are converted to twin units at
+# one operating dose and both arms are re-optimized on each draw.
+#
+# Operating dose. The twin's kappa contains an intensity, so a physical fit
+# needs a dose before it can be designed on. The default puts every group at
+# the same normalized operating point as the nominal grid: the dose at which
+# the best-fit kappa maps to DEFAULT_MEDIUM's kappa (2.0, "cures the medium to
+# N ~ 1 at unit dose", Table 1), i.e. I0 = (2.0 / kappa_phys) ** (1 / gamma).
+# The gain then differs from nominal only through what the data changed
+# (dn_max, D0, sigma, k_bleach, gamma). Override per group with
+# P1_OPERATING_DOSE_MJ_CM2 if the paper should state a physical dose instead.
+P1_FIT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
+                           "results_multidataset_fit.json")
+P1_OPERATING_DOSE_MJ_CM2: dict = {}   # fit_group -> mJ/cm^2; empty = matched kappa
+P1_N_DRAWS = 20                       # pass 1 (laptop); pass 2 uses 50+
+P1_METHODS = ["BSGD", "MIL"]
+P1_CELLS_PERIOD_PX = L1_CELLS_PERIOD_PX
+
+
+def p1_operating_dose(group: str, medium_result: dict) -> float:
+    if group in P1_OPERATING_DOSE_MJ_CM2:
+        return float(P1_OPERATING_DOSE_MJ_CM2[group])
+    import posterior_to_twin as ptt
+    best = {**medium_result["fixed"], **medium_result["params"]}
+    i0 = (DEFAULT_MEDIUM["kappa"] / float(best["kappa"])) ** (1.0 / float(best["gamma"]))
+    return i0 * ptt.TWIN_T_TOTAL_S
+
+
+def build_P1_jobs(n_x: int = 1024, n_iters: int = 800, converge_tol: float = 1e-4,
+                  seeds=None, n_draws: int | None = None, fit_path: str | None = None) -> list[dict]:
+    """Empty (with a message) until WP1 has written results_multidataset_fit.json."""
+    import posterior_to_twin as ptt
+    fit_path = fit_path or P1_FIT_PATH
+    if not os.path.exists(fit_path):
+        print("[manifest] P1: no results_multidataset_fit.json yet (WP1 has not run); 0 jobs")
+        return []
+    with open(fit_path) as f:
+        fit = json.load(f)
+    seeds = seeds if seeds is not None else [0]
+    n_draws = n_draws or P1_N_DRAWS
+    dx = 51.2 / n_x
+    jobs = []
+    for group, res in sorted(fit.get("media", {}).items()):
+        if not res.get("bootstrap", {}).get("log_draws"):
+            continue
+        dose = p1_operating_dose(group, res)
+        media = ptt.twin_media_from_fit(res, dose_mJ_cm2=dose, n_draws=n_draws)
+        for d_i, medium in zip(media["draw_indices"], media["draws"]):
+            for period_px, budget in P1_CELLS_PERIOD_PX:
+                K = K_from_period_exact(period_px, dx)
+                config = dict(n_x=n_x, dx=dx, lam_um=0.405, n_iters=n_iters,
+                              converge_tol=converge_tol, contrast_cap=budget,
+                              dose_budget=1.0, medium=medium,
+                              target=_bars_target_spec(period_px), K_nominal=K,
+                              arm="iteration_matched", posterior_group=group,
+                              posterior_draw=int(d_i), operating_dose_mJ_cm2=dose,
+                              n_draws_requested=int(n_draws))
+                for method_id in P1_METHODS:
+                    for seed in seeds:
+                        jobs.append(_job("P1", method_id, seed, config))
+    return jobs
+
+
 def build_all_jobs(n_x: int = 1024, n_iters: int = 800, converge_tol: float = 1e-4) -> list[dict]:
     """M1/M2/S1/S2 only -- the execution-ready tiers. V1/V2/V3 are
     excluded (V1/V2 have no runner yet; V3 runs via a separate script)."""
@@ -723,7 +789,7 @@ BUILDERS = {
     "S2": build_S2_jobs, "S2R": build_S2R_jobs,
     "S4": build_S4_jobs, "S5": build_S5_jobs,
     "NZ": build_NZ_jobs, "NZ_1024": build_NZ1024_jobs, "NZ0": build_NZ0_jobs, "S8": build_S8_jobs,
-    "L1": build_L1_jobs,
+    "L1": build_L1_jobs, "P1": build_P1_jobs,
 }
 
 VALIDATION_BUILDERS = {"V1": build_V1_jobs, "V2": build_V2_jobs, "V3": build_V3_jobs}

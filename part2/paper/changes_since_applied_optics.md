@@ -1,8 +1,14 @@
-# Response to the editor (DRAFT, not for sending until every [[...]] is filled)
+# Changes since the Applied Optics decision (DRAFT, fill every [[...]] before use)
 
 Manuscript 622884, "Media-in-the-loop holography: designing photopolymer
-exposures through a differentiable recording model", transferred from Applied
-Optics to Optics Continuum.
+exposures through a differentiable recording model", declined by Applied
+Optics on 25 Nov 2026.
+
+The paper now goes to JOSA B as a new submission, not a transfer, because the
+authors pay no publication charges and Optics Continuum charges an APC. JOSA B
+does not need this letter; the cover letter (cover_letter.tex) summarizes it.
+Keep this file as the point-by-point record of what changed, in case the
+JOSA B editor asks how the Applied Optics concerns were addressed.
 
 How to finish this file:
 
@@ -21,8 +27,7 @@ How to finish this file:
 
 Dear Editor,
 
-Thank you for the assessment of manuscript 622884 and for offering the
-transfer to Optics Continuum. You judged the simulation work careful but the
+Thank you for the assessment of manuscript 622884. You judged the simulation work careful but the
 evidence under the recording model too thin, and you gave four reasons. The
 revision addresses each one, below, with the editor's words quoted and the
 change located in the redlined manuscript. Results that do not favour the
