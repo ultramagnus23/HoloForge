@@ -1,0 +1,40 @@
+# Transcribed from Gleeson et al. 2011, Table 8 (author-archived PDF, text layer).
+# Two independent text extractions agreed row for row. Check against the published PDF,
+# then fill verified_by and intensity_definition. Nothing else is left.
+observable: dn1
+y_quantity: index_modulation
+y_units: dimensionless
+digitized_by: table transcription, by automated text extraction from the author-archived PDF (MURAL eprint 3598); two independent extractions agreed row for row; to be checked by hand against the published table (verified_by)
+digitized_date: '2026-12-16'
+source_doi: 10.1364/OE.19.026325
+source_citation: Gleeson et al., Opt. Express 19(27), 26325-26342 (2011)
+figure: Table 8
+series: column 1, values in square brackets (saturated n1)
+medium: BMS (Bayfol HX type)
+fit_group: gleeson2011_bms
+medium_config: bayfol_hx_405nm.yaml
+geometry: transmission_unslanted
+exposure_intensity_mW_per_cm2: 8.0
+intensity_definition: 'TODO: total or per_arm. The paper gives one ''exposure intensity I0'' per recording
+  (8 mW/cm2 here) and does not say whether it is both beams or one'
+n1_provenance: 'measured: described as ''the saturation values of refractive index modulation achieved'',
+  from measured diffraction efficiency via Kogelnik (Eq. 15); the paper does not say whether read off
+  the curve or a fitted asymptote'
+readout: real_time
+x_quantity: spatial_frequency
+x_units: lines/mm
+y_multiplier: 0.001
+data_kind: table_transcription
+expected_x_range:
+- 400
+- 3100
+expected_y_range:
+- 1.0e-05
+- 0.05
+notes: 'Transcribed, not digitized: one row per spatial frequency, x in lines/mm. Read with care: Section
+  4.2.2 cites ''Table 6'' for a BMS value that is in Table 8. Column header prints [n1sat x 10^-3], so
+  y is as printed and y_multiplier is 1e-3. Sect. 4: ''All the results reported in this paper are for
+  unslanted volume transmission type gratings.'' Thickness 26.5 um (paper). Recording at 532 nm, probe
+  633 nm, real-time monitoring, self-processing material.'
+verified_by: 'TODO: your initials, once each row matches Table 8 of the published PDF'
+thickness_um: 26.5

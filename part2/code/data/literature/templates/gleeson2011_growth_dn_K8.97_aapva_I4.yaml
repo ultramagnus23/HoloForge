@@ -16,13 +16,14 @@ geometry: transmission_unslanted
 spatial_frequency_lines_per_mm: 1428
 K_rad_per_um: 8.97
 exposure_intensity_mW_per_cm2: 4.0
-intensity_definition: 'TODO: total or per_arm (is the stated intensity both beams together or one beam?)'
+intensity_definition: 'TODO: total or per_arm. The paper gives one ''exposure intensity I0'' per recording
+  and does not say whether it is both beams or one'
 readout: real_time
 x_quantity: exposure_time
 x_units: s
 y_multiplier: 'TODO: 1.0, or 1.0e-3 if the y axis reads n1 x 10^3'
 data_kind: measurement
-thickness_um: null
+thickness_um: 97.0
 expected_x_range: null
 expected_y_range:
 - 1.0e-05

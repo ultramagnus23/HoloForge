@@ -1,5 +1,8 @@
 # WP0 checklist: one pass, figure by figure
 
+**Short version: `ONE_SITTING.md`** (16 Dec 2026: Tables 6 and 8 are typed in,
+most YAML fields are filled; what is left is listed there).
+
 Start the helper once and leave it running:
 
 ```powershell
@@ -76,8 +79,8 @@ Gleeson, Sheridan, Bruder, Roelle, Berneth, Weiser, Faecke, DOI
 | [ ] | Fig. 4, BMS | I0 = 1 mW/cm2 (red triangles) | `gleeson2011_growth_dn_K8.97_bms_I1` | exposure time (s) | n1 | `y_multiplier` |
 | [ ] | Fig. 4 | I0 = 4 mW/cm2 (green squares) | `gleeson2011_growth_dn_K8.97_bms_I4` | exposure time (s) | n1 | `y_multiplier` |
 | [ ] | Fig. 4 | I0 = 8 mW/cm2 (blue circles) | `gleeson2011_growth_dn_K8.97_bms_I8` | exposure time (s) | n1 | `y_multiplier` |
-| [ ] | Table 6, col. 1 [bracketed] | AA/PVA saturated n1 per SF | `gleeson2011_satn1_sf_aapva_table6` | SF (lines/mm) | n1 | `geometry` |
-| [ ] | Table 8, col. 1 [bracketed] | BMS saturated n1 per SF | `gleeson2011_satn1_sf_bms_table8` | SF (lines/mm) | n1 | `geometry` |
+| [x] | Table 6, col. 1 [bracketed] | AA/PVA saturated n1 per SF | `gleeson2011_satn1_sf_aapva_table6` | SF (lines/mm) | n1 | `geometry` |
+| [x] | Table 8, col. 1 [bracketed] | BMS saturated n1 per SF | `gleeson2011_satn1_sf_bms_table8` | SF (lines/mm) | n1 | `geometry` |
 | [ ] | Fig. 5 | AA/PVA (red squares) | `gleeson2011_satn1_sf_aapva_fig5` | SF (lines/mm), 500 to 3000 | saturated n1 | `geometry`, `y_multiplier` |
 | [ ] | Fig. 5 | BMS (blue dots) | `gleeson2011_satn1_sf_bms_fig5` | SF (lines/mm), 500 to 3000 | saturated n1 | `geometry`, `y_multiplier` |
 
@@ -91,9 +94,9 @@ Notes:
   digitizing error you can quote.
 - Section 4.2.2 cites "Table 6" for a BMS value that sits in Table 8; go by
   the table captions.
-- **Geometry**: the sentence introducing Fig. 5 mentions reflection
-  geometries. Decide per series (`transmission_unslanted` or `reflection`) and
-  set it in both the table and Fig. 5 YAMLs.
+- **Geometry** (settled 16 Dec 2026): the paper states "All the results
+  reported in this paper are for unslanted volume transmission type
+  gratings", so every Gleeson YAML is `transmission_unslanted`.
 - While you have the paper open: transcribe the `Dm0` per SF and the non-local
   response (length or variance, check which) from Tables 6 and 8 into
   `published_parameters.yaml` (the TODO comments there say where). Note whether

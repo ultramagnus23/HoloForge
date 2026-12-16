@@ -535,6 +535,154 @@ def make_fig5_twin_validation():
     return True
 
 
+
+# x-axis labels for the fit-group panels, by YAML x_quantity
+_XQ_LABEL = {"dose": r"exposure dose (mJ/cm$^2$)", "exposure_time": "exposure time (s)",
+             "intensity": r"writing intensity (mW/cm$^2$)",
+             "spatial_frequency": "spatial frequency (lines/mm)"}
+_SERIES_COLORS = [COLORS["blue"], COLORS["vermillion"], COLORS["bluish_green"],
+                  COLORS["reddish_purple"], COLORS["orange"], COLORS["sky_blue"]]
+
+
+def _fig5_growth_groups(fit):
+    """Fit groups that have growth series (x = dose or time), most series first.
+    Spatial-frequency and intensity series are shown in panels (d) and (e)."""
+    groups = []
+    for name, g in fit.get("media", {}).items():
+        ss = [s for s in g.get("series", []) if s.get("x_quantity") in ("dose", "exposure_time")]
+        if ss:
+            groups.append((name, g, ss))
+    groups.sort(key=lambda t: (-len(t[2]), t[0]))
+    return groups
+
+
+def make_fig5_multidataset_validation():
+    """Fig. 5 of the JOSA B manuscript (WP1-WP3). (a)-(c) up to three fit groups
+    with their measured growth series (markers) and the fitted twin (line),
+    with the bootstrap 95% band where results_multidataset_fit.json carries
+    one (y_model_band95); (d) held-out saturated n1 across spatial frequency
+    from results_cross_k_prediction.json; (e) Delta n against writing
+    intensity at constant dose, gamma = 1 and gamma fitted, from
+    results_reciprocity.json. Data are the WP0 CSVs only; model-output series
+    of the sources are not drawn (they are listed in the fit JSON as
+    comparisons). Returns None, and writes nothing, until the WP1 result file
+    exists, so that the manuscript shows its red [PENDING] box and never a
+    placeholder that could pass for a figure."""
+    path = _out("Fig5_multidataset_validation.pdf")
+    fit = _load_json("results_multidataset_fit.json")
+    if not fit or not fit.get("media"):
+        if os.path.exists(path):
+            os.remove(path)   # a stale figure must not outlive its data
+        return None
+    cross = _load_json("results_cross_k_prediction.json") or {}
+    recip = _load_json("results_reciprocity.json") or {}
+    fig, axes = new_fig(width="text", height_in=3.1, ncols=3, nrows=2)
+    axes = np.asarray(axes).ravel()
+
+    groups = _fig5_growth_groups(fit)
+    for j in range(3):
+        ax = axes[j]
+        if j >= len(groups):
+            ax.axis("off")
+            continue
+        name, g, ss = groups[j]
+        xq = ss[0]["x_quantity"]
+        for i, s in enumerate(ss):
+            c = _SERIES_COLORS[i % len(_SERIES_COLORS)]
+            x = np.asarray(s["x"], float)
+            order = np.argsort(x)
+            x = x[order]
+            y = 1e3 * np.asarray(s["y"], float)[order]
+            ym = 1e3 * np.asarray(s["y_model"], float)[order]
+            band = s.get("y_model_band95")
+            if band:
+                lo = 1e3 * np.asarray(band[0], float)[order]
+                hi = 1e3 * np.asarray(band[1], float)[order]
+                ax.fill_between(x, lo, hi, color=c, alpha=0.18, lw=0)
+            ax.plot(x, ym, color=c, lw=1.0)
+            lab = s.get("series") or s["name"]
+            ax.plot(x, y, ls="none", marker="o", ms=2.6, color=c, label=str(lab))
+        if xq == "dose" and all(min(s["x"]) > 0 for s in ss):
+            ax.set_xscale("log")
+        ax.set_xlabel(_XQ_LABEL.get(xq, xq))
+        ax.set_ylabel(r"$\Delta n$ ($\times10^{-3}$)")
+        ax.set_title(f"{name}, NRMSE median "
+                     f"{np.median([s['nrmse'] for s in g['series']]):.2f}")
+        if len(ss) <= 4:
+            ax.legend(frameon=False, fontsize=5.5, loc="lower right", handlelength=1.0)
+        panel_label(ax, "abc"[j])
+
+    # (d) held-out spatial-frequency prediction (D0, sigma at the prior hold)
+    ax = axes[3]
+    drawn = False
+    for i, (mc, m) in enumerate(sorted((cross.get("media") or {}).items())):
+        pr = (m.get("prior") or {}).get("prediction")
+        if not pr:
+            continue
+        c = _SERIES_COLORS[i % len(_SERIES_COLORS)]
+        for s in pr["series"]:
+            pts = [p for p in s["points"] if p.get("x_quantity") == "spatial_frequency"]
+            if not pts:
+                continue
+            x = np.array([p["x"] for p in pts])
+            y = 1e3 * np.array([p["y"] for p in pts])
+            pm = 1e3 * np.array([p["pred"] for p in pts])
+            lo = 1e3 * np.array([p["band95"][0] for p in pts])
+            hi = 1e3 * np.array([p["band95"][1] for p in pts])
+            o = np.argsort(x)
+            ax.fill_between(x[o], lo[o], hi[o], color=c, alpha=0.18, lw=0)
+            ax.plot(x[o], pm[o], color=c, lw=1.0)
+            held = np.array([not p["in_training_K"] for p in pts])
+            ax.plot(x[held], y[held], ls="none", marker="o", ms=2.8, color=c, label=mc)
+            if (~held).any():
+                ax.plot(x[~held], y[~held], ls="none", marker="o", ms=2.8, mfc="white",
+                        color=c, label=f"{mc} (calibration $K$)")
+            drawn = True
+    if drawn:
+        ax.set_xlabel(_XQ_LABEL["spatial_frequency"])
+        ax.set_ylabel(r"saturated $n_1$ ($\times10^{-3}$)")
+        ax.set_title("held-out prediction across $K$")
+        ax.legend(frameon=False, fontsize=5.5, loc="best", handlelength=1.0)
+        panel_label(ax, "d")
+    else:
+        ax.axis("off")
+
+    # (e) reciprocity at constant dose
+    ax = axes[4]
+    drawn = False
+    for mc, m in sorted((recip.get("media") or {}).items()):
+        v = m.get("variants") or {}
+        if "gamma_1" not in v or "gamma_free" not in v:
+            continue
+        g_fit = v["gamma_free"]["params"].get("gamma")
+        for i, (s1, sf) in enumerate(zip(v["gamma_1"]["series"], v["gamma_free"]["series"])):
+            c = _SERIES_COLORS[i % len(_SERIES_COLORS)]
+            x = np.asarray(s1["x"], float)
+            o = np.argsort(x)
+            ax.plot(x[o], 1e3 * np.asarray(s1["y"], float)[o], ls="none", marker="o",
+                    ms=2.8, color=c, label=str(s1.get("series") or s1["name"]))
+            ax.plot(x[o], 1e3 * np.asarray(s1["y_model"], float)[o], color=c, ls="--", lw=0.9)
+            ax.plot(x[o], 1e3 * np.asarray(sf["y_model"], float)[o], color=c, ls="-", lw=1.0)
+        ax.plot([], [], color="0.3", ls="--", label=r"$\gamma=1$")
+        if g_fit is not None:
+            ax.plot([], [], color="0.3", ls="-", label=rf"$\gamma={g_fit:.2f}$ (fitted)")
+        drawn = True
+        break   # one constant-dose data set is expected (Zanutta 2016)
+    if drawn:
+        ax.set_xscale("log")
+        ax.set_xlabel(_XQ_LABEL["intensity"])
+        ax.set_ylabel(r"$\Delta n$ ($\times10^{-3}$)")
+        ax.set_title("constant dose")
+        ax.legend(frameon=False, fontsize=5.5, loc="best", handlelength=1.4)
+        panel_label(ax, "e")
+    else:
+        ax.axis("off")
+    axes[5].axis("off")
+    fig.tight_layout(pad=0.3, w_pad=0.6, h_pad=0.6)
+    savefig(fig, path)
+    return True
+
+
 def make_figS1_exposure_profiles():
     """Exposure E(x) and recorded index Delta n(x), BSGD vs MIL, same K,
     budget, seed and crop window as Fig. 2."""
@@ -727,7 +875,7 @@ def make_figS5_twin_fits_held_kbleach():
 
 ALL_FIGURES = [
     make_fig1_paired_gain, make_fig2_reconstructions, make_fig3_regime_map,
-    make_fig4_sensitivity, make_fig5_twin_validation,
+    make_fig4_sensitivity, make_fig5_twin_validation, make_fig5_multidataset_validation,
     make_figS1_exposure_profiles, make_figS2_ablation, make_figS3_factorial,
     make_figS4_rcwa_envelope, make_figS5_twin_fits_held_kbleach,
     make_figS6_miscalibration,
@@ -736,13 +884,19 @@ ALL_FIGURES = [
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
-    n_real = 0
+    n_real = n_pending = 0
     for fn in ALL_FIGURES:
         is_real = fn()
+        if is_real is None:
+            # waits on a work package's result file; the manuscript shows [PENDING]
+            print(f"[make_all] {fn.__name__}: PENDING (result file not there yet)")
+            n_pending += 1
+            continue
         print(f"[make_all] {fn.__name__}: {'ok' if is_real else 'PLACEHOLDER (data missing)'}")
         n_real += bool(is_real)
-    print(f"[make_all] {n_real}/{len(ALL_FIGURES)} figures rendered from data -> {OUT_DIR}")
-    return 0 if n_real == len(ALL_FIGURES) else 1
+    print(f"[make_all] {n_real}/{len(ALL_FIGURES) - n_pending} figures rendered from data, "
+          f"{n_pending} pending -> {OUT_DIR}")
+    return 0 if n_real == len(ALL_FIGURES) - n_pending else 1
 
 
 if __name__ == "__main__":

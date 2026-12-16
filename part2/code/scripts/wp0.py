@@ -347,7 +347,10 @@ def scan_inbox(tm, seen, by) -> bool:
 def cmd_check(args):
     tm = templates()
     scan_inbox(tm, {}, args.by)
-    status()
+    st = status()
+    if getattr(args, "require_gate", False) and not st["passed"]:
+        return 2
+    return 0
 
 
 def cmd_run(args):
@@ -392,6 +395,8 @@ def main(argv=None):
     ap.add_argument("command", nargs="?", default="watch", choices=["watch", "check", "run"])
     ap.add_argument("--final", action="store_true", help="run: full-size WP1-3, canonical outputs")
     ap.add_argument("--no-fit", action="store_true", help="watch: validate only")
+    ap.add_argument("--require-gate", action="store_true",
+                    help="check: exit 2 unless the WP0 gate is met")
     ap.add_argument("--by", default=None,
                     help="digitized_by for new YAMLs (default 'WebPlotDigitizer', or "
                          "'transcribed by hand...' for tables)")

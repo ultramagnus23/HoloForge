@@ -38,8 +38,9 @@ optimizer in \PostFracWin\% of draws, with a median gain of
 at nominal parameters it wins in \MOneNPositive{} of \MOneNCells{} cells, by
 up to \MaxGainEightX\,dB. The gain needs a nonlinear dose response, depends
 most on the index budget, and vanishes once the fringes tilt. No physical
-recording is reported; we state the recording protocol in advance, the
-calibration measurements required, and when not to use the method.
+recording is reported: the gain is a prediction of the tested model, and we fix
+in advance the recording that could refute it, the calibration measurements
+required, and when not to use the method.
 \end{abstract}
 
 \maketitle
@@ -734,10 +735,10 @@ the range of the $\Delta n_{\max}$ sweep in Section~\ref{sec:robustness}.
 \centering
 \pendingfigure{../code/figures/paper/Fig5_multidataset_validation.pdf}{WP1--WP3}
 \caption{Twin calibrated on published measurements. (a)--(c) Fit groups with
-measured series (markers) and the fitted twin (solid) with its bootstrap band;
-model outputs of the sources are dashed and labelled, and are not fitted.
-(d) Held-out prediction of saturated $n_1$ across spatial frequency,
-calibrated at one $K$ only (Section~\ref{sec:crossk}). (e) $\Delta n$ against
+measured growth series (markers) and the fitted twin (lines) with its bootstrap
+95\% band; model outputs published with the measurements are neither fitted nor
+shown. (d) Held-out prediction of saturated $n_1$ across spatial frequency,
+calibrated at one $K$ only (open markers; Section~\ref{sec:crossk}). (e) $\Delta n$ against
 writing intensity at constant dose with $\gamma=1$ and with $\gamma$ fitted
 (Section~\ref{sec:reciprocity}).}
 \label{fig:twin}
@@ -748,7 +749,7 @@ writing intensity at constant dose with $\gamma=1$ and with $\gamma$ fitted
 % WP2: two modes exist (predict_cross_k.py). The text below is written for
 % growth_to_spatial_frequency; if CrossKMode reads across_series_fallback,
 % replace the first two sentences with the fallback wording kept in
-% response_to_editor.md.
+% changes_since_applied_optics.md.
 This is the test the single-curve comparison could not make. Each medium is
 calibrated on its growth curves at one spatial frequency only, and the twin
 then predicts the saturated $n_1$ that Gleeson et al.\ measured at every other
@@ -778,7 +779,7 @@ dose; Fig.~\ref{fig:twin}(e) shows both fits against the data.
 \label{sec:posterior}
 Two recomputations replace the illustrative medium. First, holding every other
 parameter at its default, we set $D_0$ and $\sigma$ to the values published
-for Bayfol HX and for AA/PVA and repeat the paired comparison at
+for Bayfol HX~\cite{bruder2017bayfol} and for AA/PVA~\cite{gleeson2011comparison} and repeat the paired comparison at
 \LOneNCells{} headline cells ($B_c=2$, $4$, $8$); MIL beats the media-blind
 design in \LOneNPositive{} of them, with gains from \LOneGainMin{} to
 \LOneGainMax\,dB. Second, we draw the medium from the calibration posterior
@@ -790,12 +791,15 @@ of \PostMedianGain\,dB and a 95\% interval of \PostGainCILo{} to
 headline claim of the abstract.
 
 \subsection{What this establishes, and what it does not}
-The twin is now tested against measurements from several laboratories, media
-and spatial frequencies, and on data it was not fitted to. It is still a fit of
-effective parameters to published optical measurements: no recording in this
-paper tests whether an exposure designed through the twin outperforms a
-media-blind exposure in a real film. That experiment is specified, with the
-outcome that would count against the model, in Supplement~1, Section~S14.
+The evidence has three levels, and the paper claims the first two. Tested
+against measurement: the recording model, fitted to measurements from several
+laboratories and media, predicts measurements it was not fitted to
+(Sections~\ref{sec:crossk} and~\ref{sec:reciprocity}). Predicted: the design
+gain is an output of that tested model, carried over its calibration
+uncertainty (Section~\ref{sec:posterior}). Untested: whether the gain appears
+in a real film. No recording here tests that; the experiment, and the outcomes
+that would count against the model, are fixed before any exposure in
+Supplement~1, Section~S14.
 
 \section{Design guidelines and calibration protocol}
 \label{sec:guidelines}

@@ -12,11 +12,12 @@ series: 1400 lines/mm
 medium: Bayfol HX (RGB)
 fit_group: zanutta2016_bayfol_hx
 medium_config: bayfol_hx_405nm.yaml
-geometry: 'TODO: check the PDF (transmission_unslanted expected for these gratings)'
+geometry: transmission_unslanted
 spatial_frequency_lines_per_mm: 1400
 K_rad_per_um: 8.8
-dose_definition: 'TODO: total or per_arm (is the stated dose both beams together or one beam?)'
-readout: 'TODO: real_time or after_cure (measured during exposure, or after the post-exposure UV cure?)'
+dose_definition: total
+readout: 'TODO: real_time or after_cure. The paper says dn can be monitored during writing, and that
+  samples were post-exposed 30 min under a halogen lamp; it does not say which state Fig. 4 shows'
 x_quantity: intensity
 x_units: mW/cm^2
 intensity_definition: per_arm
@@ -30,5 +31,12 @@ expected_x_range:
 expected_y_range:
 - 1.0e-05
 - 0.1
-notes: x is the mean intensity of ONE writing arm (0.143 to 21.5 mW/cm2); total dose held at 42 mJ/cm2.
-  If the axis is logarithmic, calibrate it as log in WPD.
+notes: 'Checked 16 Dec 2026 against the author-archived PDF (INAF Open Access, handle 20.500.12386/25213).
+  Geometry: the paper records "transmission VPHGs" with a two-mirror interferometer ("The angle defined by
+  the tilt of the two mirrors selects the lines per millimeter"); slant is not stated, so unslanted is the
+  reading of a symmetric setup: change it if the PDF shows otherwise. Intensity: "these intensities are
+  the measurements of one of the two identical beams", 0.143 to 21.5 mW/cm2 (per_arm). Dose: "The total
+  illumination dose was kept constant at 42 mJ/cm2"; the Fig. 4 caption says "referred to double beam
+  writing process" (total). Section 3.3 and Fig. 5 quote 42.8 mJ/cm2. Dn comes from RCWA fits of measured
+  diffraction efficiency. Film: research sample, nominal thickness 16 um. If the x axis is logarithmic,
+  calibrate it as log in WPD.'

@@ -12,11 +12,13 @@ series: AA/PVA (red squares)
 medium: AA/PVA
 fit_group: gleeson2011_aapva
 medium_config: pva_aa_405nm.yaml
-geometry: 'TODO: transmission_unslanted or reflection'
+geometry: transmission_unslanted
 exposure_intensity_mW_per_cm2: 8.0
-intensity_definition: 'TODO: total or per_arm (is the stated intensity both beams together or one beam?)'
-n1_provenance: 'TODO: is this n1 column measured (from the peak diffraction efficiency via Kogelnik) or a parameter of the authors'' own NPDD fit? If it is a fit output, set data_kind: model_output'
-readout: 'TODO: real_time or after_cure (measured during exposure, or after the post-exposure UV cure?)'
+intensity_definition: 'TODO: total or per_arm. The paper gives one ''exposure intensity I0'' per recording
+  and does not say whether it is both beams or one'
+n1_provenance: 'measured: the Tables 6/8 saturation values ''achieved'', from measured diffraction efficiency
+  via Kogelnik (Eq. 15)'
+readout: real_time
 x_quantity: spatial_frequency
 x_units: lines/mm
 y_multiplier: 'TODO: 1.0, or 1.0e-3 if the y axis reads n1 x 10^3'
@@ -29,3 +31,4 @@ expected_y_range:
 - 1.0e-05
 - 0.05
 notes: Same quantity as the table; the table is fitted, this is a digitizing-accuracy cross-check only.
+thickness_um: 97.0

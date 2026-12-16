@@ -1,7 +1,7 @@
 
 %DIF LATEXDIFF DIFFERENCE FILE
 %DIF DEL /home/claude/ao_base/manuscript.tex   Thu Oct 22 15:23:28 2026
-%DIF ADD manuscript.tex                        Wed Dec 16 09:17:52 2026
+%DIF ADD manuscript.tex                        Wed Dec 16 09:44:58 2026
 \documentclass{optica-article}
 \journal{opticajournal}
 \articletype{Research Article}
@@ -643,8 +643,9 @@ at nominal parameters it wins in \MOneNPositive{} of \MOneNCells{} cells}\DIFadd
 up to \MaxGainEightX\,dB\DIFdelbegin \DIFdel{, and removes every exposure falling more than
 \WastedMediaThreshDB\,dB short of an oracle reference}\DIFdelend . The gain needs a nonlinear dose response, depends
 most on the index budget, and vanishes once the fringes tilt. \DIFdelbegin \DIFdel{We give }\DIFdelend \DIFaddbegin \DIFadd{No physical
-recording is reported; we state the recording protocol in advance, }\DIFaddend the
-calibration measurements required\DIFaddbegin \DIFadd{, }\DIFaddend and when not to use the method.
+recording is reported: the gain is a prediction of the tested model, and we fix
+in advance the recording that could refute it, }\DIFaddend the calibration measurements
+required\DIFaddbegin \DIFadd{, }\DIFaddend and when not to use the method.
 \end{abstract*}
 
 \section{Introduction}
@@ -1439,10 +1440,10 @@ prediction from the fit to the other series. Legends give NRMSE.}}
 %DIFAUXCMD
 \DIFdelendFL \DIFaddbeginFL \pendingfigure{../code/figures/paper/Fig5_multidataset_validation.pdf}{WP1--WP3}
 \caption{\DIFaddFL{Twin calibrated on published measurements. (a)--(c) Fit groups with
-measured series (markers) and the fitted twin (solid) with its bootstrap band;
-model outputs of the sources are dashed and labelled, and are not fitted.
-(d) Held-out prediction of saturated $n_1$ across spatial frequency,
-calibrated at one $K$ only (Section~\ref{sec:crossk}). (e) $\Delta n$ against
+measured growth series (markers) and the fitted twin (lines) with its bootstrap
+95\% band; model outputs published with the measurements are neither fitted nor
+shown. (d) Held-out prediction of saturated $n_1$ across spatial frequency,
+calibrated at one $K$ only (open markers; Section~\ref{sec:crossk}). (e) $\Delta n$ against
 writing intensity at constant dose with $\gamma=1$ and with $\gamma$ fitted
 (Section~\ref{sec:reciprocity}).}}
 \DIFaddendFL \label{fig:twin}
@@ -1450,12 +1451,7 @@ writing intensity at constant dose with $\gamma=1$ and with $\gamma$ fitted
 
 \DIFdelbegin \textbf{\DIFdel{What this establishes, and what it does not.}} %DIFAUXCMD
 \DIFdel{The model family can
-reproduce, and predict across two views of the same condition, the dose
-response of one commercial photopolymer with effective parameters. It does not
-pin the default medium of Table~\ref{tab:mediumparams} to a real material or
-test transfer across $K$ or media: the two series share a material,
-a grating
-and nearly the same intensity, and one is a model output. }\DIFdelend \DIFaddbegin \subsection{\DIFadd{Prediction across spatial frequency}}
+reproduce, }\DIFdelend \DIFaddbegin \subsection{\DIFadd{Prediction across spatial frequency}}
 \label{sec:crossk}
 %DIF >  WP2: two modes exist (predict_cross_k.py). The text below is written for
 %DIF >  growth_to_spatial_frequency; if CrossKMode reads across_series_fallback,
@@ -1464,8 +1460,13 @@ and nearly the same intensity, and one is a model output. }\DIFdelend \DIFaddbeg
 \DIFadd{This is the test the single-curve comparison could not make. Each medium is
 calibrated on its growth curves at one spatial frequency only, and the twin
 then predicts the saturated $n_1$ that Gleeson et al.\ measured at every other
-spatial frequency, without refitting (mode: \CrossKMode). }\DIFaddend $D_0$ and $\sigma$
-\DIFdelbegin \DIFdel{are identifiable only from multi-}\DIFdelend \DIFaddbegin \DIFadd{cannot be fitted at one }\DIFaddend $K$\DIFdelbegin \DIFdel{growth-curve families, which we did not have; Section~\ref{sec:guidelines} states what to measure instead. The headline claims therefore rest on the paired design and the miscalibration tests, not on absolute agreement with a real }\DIFdelend \DIFaddbegin \DIFadd{, so they are held, and both holds are reported:
+spatial frequency, without refitting (mode: \CrossKMode). $D_0$ }\DIFaddend and \DIFdelbegin \DIFdel{predict across two views of the same condition, the dose
+response of one commercial photopolymer with effective parameters. It does not
+pin the default medium of Table~\ref{tab:mediumparams} to a real material or
+test transfer across }\DIFdelend \DIFaddbegin \DIFadd{$\sigma$
+cannot be fitted at one }\DIFaddend $K$\DIFdelbegin \DIFdel{or media: the two series share a material, a grating
+and nearly the same intensity, and one is a model output.
+}\DIFdelend \DIFaddbegin \DIFadd{, so they are held, and both holds are reported:
 the twin's prior values, and the values the sources publish. With the prior
 hold, \CrossKFracInside\% of the \CrossKNHeldOut{} held-out points fall inside
 the bootstrap prediction band and the median relative error is
@@ -1493,8 +1494,16 @@ dose; Fig.~\ref{fig:twin}(e) shows both fits against the data.
 \subsection{\DIFadd{The gain under calibrated and published parameters}}
 \label{sec:posterior}
 \DIFadd{Two recomputations replace the illustrative medium. First, holding every other
-parameter at its default, we set $D_0$ and $\sigma$ to the values published
-for Bayfol HX and for AA/PVA and repeat the paired comparison at
+parameter at its default, we set }\DIFaddend $D_0$ and $\sigma$ \DIFdelbegin \DIFdel{are identifiable only from multi-$K$ growth-curve families, which we did not have; Section~\ref{sec:guidelines} states what to
+measure instead. The headline
+claims therefore rest on the paired design
+and the miscalibration tests, not on
+absolute agreement with a real }\DIFdelend \DIFaddbegin \DIFadd{to the values published
+for Bayfol HX~\mbox{%DIFAUXCMD
+\cite{bruder2017bayfol} }\hskip0pt%DIFAUXCMD
+and for AA/PVA~\mbox{%DIFAUXCMD
+\cite{gleeson2011comparison} }\hskip0pt%DIFAUXCMD
+and repeat the paired comparison at
 \LOneNCells{} headline cells ($B_c=2$, $4$, $8$); MIL beats the media-blind
 design in \LOneNPositive{} of them, with gains from \LOneGainMin{} to
 \LOneGainMax\,dB. Second, we draw the }\DIFaddend medium \DIFaddbegin \DIFadd{from the calibration posterior
@@ -1507,12 +1516,15 @@ headline claim of the abstract.
 }
 
 \subsection{\DIFadd{What this establishes, and what it does not}}
-\DIFadd{The twin is now tested against measurements from several laboratories, media
-and spatial frequencies, and on data it was not fitted to. It is still a fit of
-effective parameters to published optical measurements: no recording in this
-paper tests whether an exposure designed through the twin outperforms a
-media-blind exposure in a real film. That experiment is specified, with the
-outcome that would count against the model, in Supplement~1, Section~S14}\DIFaddend .
+\DIFadd{The evidence has three levels, and the paper claims the first two. Tested
+against measurement: the recording model, fitted to measurements from several
+laboratories and media, predicts measurements it was not fitted to
+(Sections~\ref{sec:crossk} and~\ref{sec:reciprocity}). Predicted: the design
+gain is an output of that tested model, carried over its calibration
+uncertainty (Section~\ref{sec:posterior}). Untested: whether the gain appears
+in a real film. No recording here tests that; the experiment, and the outcomes
+that would count against the model, are fixed before any exposure in
+Supplement~1, Section~S14}\DIFaddend .
 
 \section{Design guidelines and calibration protocol}
 \label{sec:guidelines}
@@ -1609,11 +1621,11 @@ RCWA~\cite{moharam1981rigorous} (computed with TORCWA~\cite{kim2023torcwa}) to
 at worst \BPMRCWAMaxDev{} \DIFdelbegin \DIFdel{in first-order
 fraction }\DIFdelend across the slant range (Section~\ref{sec:slant})\DIFdelbegin \DIFdel{. The closed-form
 Kogelnik reference is the weaker tier: over a \RCWAVGridNCases-case grid of
-$K$,
-$\Delta n$, polarization and slant it deviates by at most
+$K$}\DIFdelend ,
+\DIFdelbegin \DIFdel{$\Delta n$,
+polarization and slant it deviates by at most
 \RCWAUnslantedMaxDev{} in diffraction efficiency for unslanted geometries and
-by }\DIFdelend \DIFaddbegin \DIFadd{,
-and the Kogelnik expression, which deviates by }\DIFaddend up to \RCWAVGridMaxDev{} at a
+by }\DIFdelend \DIFaddbegin \DIFadd{and the Kogelnik expression, which deviates by }\DIFaddend up to \RCWAVGridMaxDev{} at a
 $20^\circ$ slant (Supplement 1, Section S5), \DIFdelbegin \DIFdel{and it }\DIFdelend is used only as a cross-check\DIFdelbegin \DIFdel{, never inside the design loop. What
 restricts the headline results to unslanted gratings is therefore the
 recording model and the benchmark, which were run at $\phi=0$ throughout, not

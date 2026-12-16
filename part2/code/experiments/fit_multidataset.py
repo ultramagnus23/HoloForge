@@ -670,6 +670,31 @@ def published_hold(medium_config: str) -> dict | None:
 # Driver
 # --------------------------------------------------------------------------
 
+
+BAND_MAX_DRAWS = 200   # draws used for the per-series 95% band drawn in Fig. 5
+
+
+def _attach_bands(meas, per_series, base, params, free, boot, log=print, chunk=100):
+    """Per-series 95% band of the model over the bootstrap draws (key
+    y_model_band95 = [lo, hi]), for Fig. 5. A failure here costs only the band:
+    it is logged and the fit result is kept."""
+    try:
+        logd = np.asarray(boot["log_draws"])[:BAND_MAX_DRAWS]
+        if len(logd) < 20:
+            return
+        point = {**base, **params}
+        sets = [{**point, **dict(zip(free, np.exp(row)))} for row in logd]
+        draws = []
+        for i in range(0, len(sets), chunk):
+            draws += simulate(meas, sets[i:i + chunk])
+        for js, s_out in enumerate(per_series):
+            D = np.array([d[js] for d in draws])
+            lo, hi = np.quantile(D, [0.025, 0.975], axis=0)
+            s_out["y_model_band95"] = [lo.tolist(), hi.tolist()]
+    except Exception as e:     # noqa: BLE001
+        log(f"  [band] skipped ({type(e).__name__}: {e})")
+
+
 def fit_medium(series: list[Series], medium_config: str, free: list[str] | None,
                n_boot: int, n_starts: int, workers: int | None, fixed: dict | None = None,
                log=print, sys_intensity=None, sys_yscale=None) -> dict:
@@ -704,6 +729,7 @@ def fit_medium(series: list[Series], medium_config: str, free: list[str] | None,
     ident = identifiability(prob, fit["theta"], bsum, boot)
     log(f"  bootstrap {boot['n_boot']} resamples in {time.time() - t0:.0f} s; "
         f"{ident['classification']}")
+    _attach_bands(meas, per_series, base, fit["params"], free, boot, log)
     return dict(medium_config=medium_config, free=free,
                 fixed={k: v for k, v in base.items() if k not in free},
                 params=fit["params"], cost=fit["cost"], multistart_costs=fit["all_costs"],

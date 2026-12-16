@@ -12,11 +12,13 @@ series: column 1, values in square brackets (saturated n1)
 medium: BMS (Bayfol HX type)
 fit_group: gleeson2011_bms
 medium_config: bayfol_hx_405nm.yaml
-geometry: 'TODO: transmission_unslanted or reflection (see the Fig. 5 sentence on reflection geometries)'
+geometry: transmission_unslanted
 exposure_intensity_mW_per_cm2: 8.0
-intensity_definition: 'TODO: total or per_arm (is the stated intensity both beams together or one beam?)'
-n1_provenance: 'TODO: is this n1 column measured (from the peak diffraction efficiency via Kogelnik) or a parameter of the authors'' own NPDD fit? If it is a fit output, set data_kind: model_output'
-readout: 'TODO: real_time or after_cure (measured during exposure, or after the post-exposure UV cure?)'
+intensity_definition: 'TODO: total or per_arm. The paper gives one ''exposure intensity I0'' per recording
+  and does not say whether it is both beams or one'
+n1_provenance: 'measured: the Tables 6/8 saturation values ''achieved'', from measured diffraction efficiency
+  via Kogelnik (Eq. 15)'
+readout: real_time
 x_quantity: spatial_frequency
 x_units: lines/mm
 y_multiplier: 1.0
@@ -29,3 +31,4 @@ expected_y_range:
 - 0.05
 notes: 'Transcribed, not digitized: one row per spatial frequency, x in lines/mm. Read with care: Section
   4.2.2 cites ''Table 6'' for a BMS value that is in Table 8.'
+thickness_um: 26.5

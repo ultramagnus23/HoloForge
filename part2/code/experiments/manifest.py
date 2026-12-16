@@ -674,11 +674,14 @@ L1_MEDIA = {
     # Bruder, Faecke & Roelle, Polymers 9, 472 (2017): D_ex 2.5e-10 cm^2/s,
     # sigma^2 = 85 nm^2 (the values configs/media/bayfol_hx_405nm.yaml carries)
     "bayfol_published": dict(D0=0.025, sigma=0.0092),
-    # AA/PVA: D0 1e-10 cm^2/s as the manuscript's Table 1 cites
-    # (sheridan2012reply); sigma^2 = 3840 nm^2 (Bruder 2017, acrylamide), close
-    # to Gleeson et al. 2011's AA/PVA mean of 61.3 nm. TODO(WP0): replace by
-    # the Gleeson Table 6 values once transcribed.
-    "aapva_published": dict(D0=0.01, sigma=0.062),
+    # AA/PVA: Gleeson et al., Opt. Express 19, 26325 (2011), Table 6 (AA/PVA,
+    # 500-3000 lines/mm), transcribed 16 Dec 2026 into
+    # data/literature/published_parameters.yaml: geometric mean of the six
+    # D_m0 values (1-3e-11 cm^2/s) = 2.3e-11 cm^2/s = 0.0023 um^2/s, and of
+    # the six sigma values (55-68 nm) = 61 nm. Before Table 6 was transcribed
+    # this tier used D0 = 1e-10 cm^2/s (sheridan2012reply, the manuscript's
+    # Table 1) with sigma = 62 nm; no L1 result was computed with those.
+    "aapva_published": dict(D0=0.0023, sigma=0.061),
 }
 # (K rad/um via period in px at dx = 0.05 um, budget): the three cells that
 # carry the abstract's largest-gain numbers (MaxGainK{Two,Four,Eight}X).
