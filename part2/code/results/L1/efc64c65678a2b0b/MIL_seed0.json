@@ -1,0 +1,121 @@
+{
+ "git_commit": "4c1139e1b655a4bfb99ba75f87cdcfd9119ee66a",
+ "experiment_id": "L1",
+ "method_id": "MIL",
+ "seed": 0,
+ "config": {
+  "n_x": 1024,
+  "dx": 0.05,
+  "lam_um": 0.405,
+  "n_iters": 800,
+  "converge_tol": 0.0001,
+  "contrast_cap": 4.0,
+  "dose_budget": 1.0,
+  "medium": {
+   "D0": 0.025,
+   "sigma": 0.0092,
+   "kappa": 2.0,
+   "gamma": 1.0,
+   "dn_max": 0.0035,
+   "k_bleach": 0.2,
+   "alpha_D": 1.0,
+   "shrinkage": 0.005,
+   "thickness": 30.0,
+   "n0": 1.5
+  },
+  "target": {
+   "kind": "bars",
+   "period_px": 64
+  },
+  "K_nominal": 1.9634954084936207,
+  "arm": "iteration_matched",
+  "transport_source": "bayfol_published",
+  "n_z": 128,
+  "slant_deg": 0.0
+ },
+ "config_hash": "efc64c65678a2b0b",
+ "device": "cuda",
+ "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+ "dtype": "torch.float32",
+ "loss_curve": [
+  [
+   0,
+   0.2499997615814209
+  ],
+  [
+   50,
+   0.2079547941684723
+  ],
+  [
+   100,
+   0.19979259371757507
+  ],
+  [
+   150,
+   0.1915561407804489
+  ],
+  [
+   200,
+   0.18907904624938965
+  ],
+  [
+   250,
+   0.18713966012001038
+  ],
+  [
+   300,
+   0.1855313926935196
+  ],
+  [
+   350,
+   0.18386714160442352
+  ],
+  [
+   400,
+   0.18282872438430786
+  ],
+  [
+   450,
+   0.18154212832450867
+  ],
+  [
+   500,
+   0.18035168945789337
+  ],
+  [
+   550,
+   0.17929109930992126
+  ],
+  [
+   600,
+   0.1782996654510498
+  ],
+  [
+   650,
+   0.1776847392320633
+  ],
+  [
+   700,
+   0.17724749445915222
+  ],
+  [
+   750,
+   0.17688322067260742
+  ],
+  [
+   799,
+   0.17659251391887665
+  ]
+ ],
+ "iterations_run": 799,
+ "early_stop_reason": "n_iters_exhausted",
+ "wall_s": 2613.867200613022,
+ "peak_mem_mb": 23.079936,
+ "psnr": 7.530333518981934,
+ "psnr_maxnorm_legacy": 6.316174507141113,
+ "diffraction_efficiency": 0.5766126181992045,
+ "contrast": {
+  "max_over_mean": 4.000002861022949,
+  "p95_over_mean": 4.000002861022949
+ }
+}

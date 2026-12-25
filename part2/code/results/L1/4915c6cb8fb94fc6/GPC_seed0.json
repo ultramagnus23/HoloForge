@@ -1,0 +1,55 @@
+{
+ "git_commit": "4c1139e1b655a4bfb99ba75f87cdcfd9119ee66a",
+ "experiment_id": "L1",
+ "method_id": "GPC",
+ "seed": 0,
+ "config": {
+  "n_x": 1024,
+  "dx": 0.05,
+  "lam_um": 0.405,
+  "n_iters": 800,
+  "converge_tol": 0.0001,
+  "contrast_cap": 8.0,
+  "dose_budget": 1.0,
+  "medium": {
+   "D0": 0.025,
+   "sigma": 0.0092,
+   "kappa": 2.0,
+   "gamma": 1.0,
+   "dn_max": 0.0035,
+   "k_bleach": 0.2,
+   "alpha_D": 1.0,
+   "shrinkage": 0.005,
+   "thickness": 30.0,
+   "n0": 1.5
+  },
+  "target": {
+   "kind": "bars",
+   "period_px": 48
+  },
+  "K_nominal": 2.617993877991494,
+  "arm": "iteration_matched",
+  "transport_source": "bayfol_published",
+  "n_z": 128,
+  "slant_deg": 0.0
+ },
+ "config_hash": "4915c6cb8fb94fc6",
+ "device": "cuda",
+ "device_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+ "dtype": "torch.float32",
+ "loss_curve": [],
+ "iterations_run": 0,
+ "early_stop_reason": "closed_form_no_optimization",
+ "wall_s": 55.891555309295654,
+ "peak_mem_mb": 2.202624,
+ "psnr": 4.91822624206543,
+ "psnr_maxnorm_legacy": 4.434849739074707,
+ "diffraction_efficiency": 0.4291729818282665,
+ "contrast": {
+  "max_over_mean": 2.031746277733528,
+  "p95_over_mean": 2.031746277733528
+ },
+ "sat_fit": {
+  "a_eff": 3.06604266166687
+ }
+}
