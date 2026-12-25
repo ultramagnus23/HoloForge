@@ -54,7 +54,8 @@ GATE1_HOURS = 40.0
 
 
 def get_device():
-    if torch.cuda.is_available():
+    # device_count too: see assert_gpu_and_report's docstring
+    if torch.cuda.is_available() and torch.cuda.device_count() > 0:
         return torch.device("cuda")
     print("[run_manifest] WARNING: no CUDA device -- running on CPU. "
           "Do not report these numbers as GPU-scale.")

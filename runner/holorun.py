@@ -18,6 +18,7 @@ Commands
   paper      the whole JOSA B pipeline in one go, once the digitized CSVs are
              in: data check, fits, L1 and P1 runs, summaries, numbers, claims
              check, figures, PDFs (resumable: rerun after any interruption)
+  status     how many L1 and P1 jobs are done and left; runs nothing
   pack       zip results + logs into <repo>/out/ to carry back on a drive
   (none)     interactive menu, for double-clicking the .exe
 
@@ -35,6 +36,11 @@ HOLOFORGE_RESULTS_ROOT and HOLOFORGE_LOGS_ROOT move results and logs out of the
 repository, for example to Google Drive. The committed results are copied there
 first (existing files are never overwritten), because the paper's numbers are
 computed from all tiers together.
+
+For a session with a time limit, --deadline-minutes N on `campaign` or `paper`
+stops the runs early enough to save results before the platform cuts it off.
+Without a CUDA device both fall back to the CPU, which is much slower.
+`paper --smoke` checks the plumbing in minutes and touches no real result.
 """
 from __future__ import annotations
 
@@ -46,9 +52,11 @@ import os
 import platform
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 import zipfile
@@ -58,6 +66,11 @@ PY_VERSION = "3.11"
 IS_WIN = os.name == "nt"
 DEFAULT_GPU_QUEUE = "NZ0,M1A,S8,M2,S4,S5,S1,M1B"
 DEFAULT_CPU_QUEUE = "S1X,M1C,M2R,S2R"
+PAPER_QUEUE = "L1,P1"
+DEADLINE_MARGIN_MIN = 20.0       # no new chunk starts in the last 20 minutes ...
+DEADLINE_KILL_MIN = 5.0          # ... and a job still running 5 minutes before the end is dropped
+DEADLINE_CHUNK_MIN = 10.0
+GPU_MEMORY_FRACTION = 0.8
 
 
 # --------------------------------------------------------------------------- paths
@@ -393,28 +406,158 @@ def seed_results_root() -> int:
     return len(todo)
 
 
+def cuda_visible(py) -> bool:
+    """Whether torch sees a GPU. nvidia-smi alone cannot tell: it ignores
+    CUDA_VISIBLE_DEVICES and does not know if torch is a CPU-only build."""
+    code = ("import sys,torch;"
+            "sys.exit(0 if torch.cuda.is_available() and torch.cuda.device_count() else 3)")
+    return subprocess.call([str(py), "-c", code], env=child_env(),
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0
+
+
+def _last_json(cmd, extra_env=None, timeout=None):
+    """Run a helper in part2/code and parse its last output line, or None."""
+    try:
+        p = subprocess.run([str(c) for c in cmd], cwd=CODE, env=child_env(extra_env),
+                           capture_output=True, text=True, encoding="utf-8", timeout=timeout)
+        if p.returncode == 0:
+            return json.loads(p.stdout.strip().splitlines()[-1])
+        say("helper failed: " + (p.stderr.strip().splitlines() or ["no message"])[-1])
+    except (subprocess.TimeoutExpired, OSError, ValueError, IndexError) as exc:
+        say(f"helper failed: {exc}")
+    return None
+
+
+def job_counts(py, queue: str, n_x: int = 1024, n_iters: int = 800, shard=None):
+    """{manifest: [done, total]} or None if it could not be read."""
+    cmd = [py, "-m", "experiments.job_status", "--manifests", queue,
+           "--n-x", str(n_x), "--n-iters", str(n_iters)]
+    return _last_json(cmd + (["--shard", shard] if shard else []))
+
+
+def say_counts(counts, when: str) -> None:
+    for name, (done, total) in (counts or {}).items():
+        if name == "P1" and not total:
+            say(f"{when}: P1 has no jobs yet (it needs results_multidataset_fit.json from the fits)")
+        else:
+            say(f"{when}: {name} {done}/{total} jobs done, {total - done} left")
+
+
+def cmd_status(args) -> int:
+    counts = job_counts(need_env(), args.queue, args.n_x)
+    say_counts(counts, "status")
+    return 0 if counts is not None else 1
+
+
+def workers_for_gpu(probe: dict | None, cpu_count: int) -> int:
+    """Largest worker count whose measured peak memory fits in 80% of the card,
+    but not more than one per CPU core: every worker is a Python process with
+    its own copy of torch, and a Colab machine has two cores. 2 if not measured."""
+    if not probe or not probe.get("worker_mb"):
+        return 2
+    return max(1, min(cpu_count, int(GPU_MEMORY_FRACTION * probe["total_mb"] // probe["worker_mb"])))
+
+
+def probe_workers(py, gpu: int, n_x: int) -> int:
+    say(f"measuring the memory one worker needs on GPU {gpu} ...")
+    used = 0.0
+    smi = shutil.which("nvidia-smi")
+    if smi:
+        q = subprocess.run([smi, "-i", str(gpu), "--query-gpu=memory.used",
+                            "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout
+        try:
+            used = float(q.strip())
+        except ValueError:
+            pass
+    probe = _last_json([py, "-m", "experiments.probe_memory", "--n-x", str(n_x),
+                        "--used-before-mb", str(used)],
+                       {"CUDA_VISIBLE_DEVICES": str(gpu)}, timeout=600)
+    n = workers_for_gpu(probe, os.cpu_count() or 2)
+    say(f"{probe['worker_mb']} MB per worker, {probe['total_mb']} MB on the card: {n} workers per GPU"
+        if probe else f"could not measure it: {n} workers per GPU")
+    return n
+
+
+def budget_hours(hours: float | None, deadline_minutes: float | None, default: float) -> float:
+    """Hours for the workers: the deadline less the safety margin, unless a
+    shorter --hours was asked for."""
+    if deadline_minutes is None:
+        return default if hours is None else hours
+    left = max(0.0, deadline_minutes - DEADLINE_MARGIN_MIN) / 60.0
+    return left if hours is None else min(hours, left)
+
+
+def _stop_workers(procs) -> None:
+    """Stop the workers and the run_manifest process each one started. Results
+    are written atomically, so only the jobs in progress are lost."""
+    for p, _ in procs:
+        if p.poll() is None:
+            if IS_WIN:
+                subprocess.call(["taskkill", "/PID", str(p.pid), "/T", "/F"],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            else:
+                try:
+                    os.killpg(p.pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+    for p, _ in procs:
+        try:
+            p.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            p.kill()
+
+
 def cmd_campaign(args) -> int:
+    t0 = time.monotonic()
     py = need_env()
     info = detect_gpus()
     gpus = ([int(x) for x in args.gpus.split(",")] if args.gpus
             else [g["index"] for g in info["gpus"]])
-    cpu = args.cpu or not gpus
+    cpu = args.cpu or not gpus or not cuda_visible(py)
+    if cpu and not args.cpu:
+        say("WARNING: no CUDA device is visible, so this runs on the CPU, which is much slower "
+            "than a GPU. Finished jobs are kept, so it can be continued on a GPU later.")
     queue = args.queue or (DEFAULT_CPU_QUEUE if cpu else DEFAULT_GPU_QUEUE)
-    per_gpu = args.workers_per_gpu
-    n = args.workers or (max(1, (os.cpu_count() or 4) // args.threads) if cpu
-                         else len(gpus) * per_gpu)
+    hours = budget_hours(args.hours, args.deadline_minutes, args.default_hours)
     seed_results_root()
+
+    def finish() -> int:
+        counts = job_counts(py, queue, args.n_x, args.n_iters)
+        if counts is not None:
+            done, total = (sum(c[k] for c in counts.values()) for k in (0, 1))
+            say(f"{done} jobs done, {total - done} left in {queue}. Rerun the same command to "
+                "continue; run `pack` to zip the results.")
+        return 0
+
+    # overnight_runner starts no chunk shorter than half a minute
+    if args.deadline_minutes is not None and hours * 60 <= 0.5:
+        say(f"the deadline is {args.deadline_minutes:.0f} min away and the last "
+            f"{DEADLINE_MARGIN_MIN:.0f} are kept for saving results: no new jobs started")
+        return finish()
+    if cpu:
+        n = args.workers or max(1, (os.cpu_count() or 4) // args.threads)
+    else:
+        n = args.workers or len(gpus) * (args.workers_per_gpu or probe_workers(py, gpus[0], args.n_x))
     logs = logs_root()
     logs.mkdir(parents=True, exist_ok=True)
     stamp = _dt.datetime.now().strftime("%Y%m%d_%H%M")
-    say(f"queue={queue}  workers={n}  hours={args.hours}  "
+    kill_at = None
+    if args.deadline_minutes is not None:
+        # setup above (copying results, probing) has used some of the time
+        left = args.deadline_minutes - (time.monotonic() - t0) / 60
+        hours = budget_hours(args.hours, left, args.default_hours)
+        kill_at = time.monotonic() + (left - DEADLINE_KILL_MIN) * 60
+    say(f"queue={queue}  workers={n}  hours={hours:.2f}  "
         f"{'CPU' if cpu else 'GPUs ' + str(gpus)}  n_x={args.n_x}")
     procs = []
+    n_shards = args.n_shards or n
     for i in range(n):
         extra = {}
         cmd = [py, "-u", "-m", "experiments.overnight_runner", "--manifests", queue,
-               "--hours", str(args.hours), "--n-x", str(args.n_x),
-               "--shard", f"{i}/{n}", "--balanced-shard"]
+               "--hours", str(hours), "--n-x", str(args.n_x), "--n-iters", str(args.n_iters),
+               "--shard", f"{i}/{n_shards}", "--balanced-shard"]
+        if args.deadline_minutes is not None:
+            cmd += ["--chunk-minutes", str(DEADLINE_CHUNK_MIN)]
         if cpu:
             cmd.append("--allow-cpu")
             extra.update(OMP_NUM_THREADS=str(args.threads), MKL_NUM_THREADS=str(args.threads),
@@ -423,36 +566,36 @@ def cmd_campaign(args) -> int:
             extra["CUDA_VISIBLE_DEVICES"] = str(gpus[i % len(gpus)])
         log = open(logs / f"{stamp}_w{i}.log", "w", encoding="utf-8")
         procs.append((subprocess.Popen([str(c) for c in cmd], cwd=CODE, env=child_env(extra),
-                                       stdout=log, stderr=subprocess.STDOUT), log))
+                                       stdout=log, stderr=subprocess.STDOUT,
+                                       start_new_session=not IS_WIN), log))
         say(f"worker {i}/{n} started -> {logs / f'{stamp}_w{i}.log'}")
     (logs / "last_campaign.json").write_text(json.dumps(
         {"started": stamp, "queue": queue, "workers": n, "gpus": gpus, "cpu": cpu,
          "host": socket.gethostname(), "pids": [p.pid for p, _ in procs]}, indent=2))
     _keep_awake(True)
     start_count = _count_results()
+    next_report = time.monotonic() + 60
     try:
         while any(p.poll() is None for p, _ in procs):
-            time.sleep(60)
-            alive = sum(p.poll() is None for p, _ in procs)
-            say(f"{_dt.datetime.now():%H:%M}  workers alive {alive}/{n}  "
-                f"new result files {_count_results() - start_count}")
+            time.sleep(1)
+            if kill_at is not None and time.monotonic() >= kill_at:
+                say("deadline reached: stopping workers (finished jobs are kept)")
+                _stop_workers(procs)
+                break
+            if time.monotonic() >= next_report:
+                next_report += 60
+                alive = sum(p.poll() is None for p, _ in procs)
+                say(f"{_dt.datetime.now():%H:%M}  workers alive {alive}/{n}  "
+                    f"new result files {_count_results() - start_count}")
     except KeyboardInterrupt:
         say("stopping workers (finished jobs are kept; rerun to resume)")
-        for p, _ in procs:
-            if p.poll() is None:
-                p.terminate()
-        for p, _ in procs:
-            try:
-                p.wait(timeout=30)
-            except subprocess.TimeoutExpired:
-                p.kill()
+        _stop_workers(procs)
     finally:
         _keep_awake(False)
         for _, log in procs:
             log.close()
-    say(f"campaign ended; {_count_results() - start_count} new result files. "
-        "Run `pack` to zip them.")
-    return 0
+    say(f"campaign ended; {_count_results() - start_count} new result files")
+    return finish()
 
 
 def cmd_fits(args) -> int:
@@ -504,10 +647,65 @@ NON_FATAL = {"scripts/check_claims.py", "scripts/make_submission_package.py",
              "scripts/pre_submit_check.py"}
 
 
+def _campaign_args(**over) -> argparse.Namespace:
+    d = dict(queue=PAPER_QUEUE, hours=None, default_hours=12.0, deadline_minutes=None, gpus=None,
+             workers_per_gpu=None, workers=None, n_shards=None, cpu=False, threads=4,
+             n_x=1024, n_iters=800)
+    return argparse.Namespace(**{**d, **over})
+
+
+SMOKE = dict(queue="L1", n_x=128, n_iters=20)
+SMOKE_SHARDS = 6     # L1 has 6 jobs per method; one balanced shard of 6 is one job of each
+
+
+def cmd_smoke(args) -> int:
+    """`paper --smoke`: the plumbing end to end on 4 tiny jobs in a temporary
+    results folder. Leaves out the steps that write inside the repository
+    (fits, numbers.tex, figures, PDFs). Its results mean nothing."""
+    py = need_env()
+    before = os.environ.get("HOLOFORGE_RESULTS_ROOT")
+    tmp = tempfile.mkdtemp(prefix="holoforge_smoke_")
+    os.environ["HOLOFORGE_RESULTS_ROOT"] = tmp
+    say(f"SMOKE TEST: {SMOKE['n_x']} px, {SMOKE['n_iters']} iterations, results in {tmp}; "
+        "nothing here is for the paper")
+    shard = f"0/{SMOKE_SHARDS}"
+    rc = 1
+    try:
+        cmd_campaign(_campaign_args(**SMOKE, hours=0.5, deadline_minutes=args.deadline_minutes,
+                                    gpus=args.gpus, workers=1, n_shards=SMOKE_SHARDS, cpu=args.cpu))
+        counts = job_counts(py, SMOKE["queue"], SMOKE["n_x"], SMOKE["n_iters"], shard)
+        done, total = (counts or {}).get(SMOKE["queue"], (0, 0))
+        rc = 0 if total and done == total else 1
+        for s in ("analysis/literature_transport.py", "analysis/posterior_gain.py",
+                  "analysis/aggregate.py", "scripts/check_claims.py"):
+            step = subprocess.run([str(py), s], cwd=CODE, env=child_env(), capture_output=True,
+                                  text=True, encoding="utf-8")
+            say(f"{s}: {'ok' if step.returncode == 0 else 'FAILED'}")
+            if step.returncode:
+                print(step.stdout + step.stderr)
+                rc = 1
+        say(f"SMOKE TEST {'passed' if rc == 0 else 'FAILED'}: {done}/{total} jobs ran")
+    finally:
+        if before is None:
+            del os.environ["HOLOFORGE_RESULTS_ROOT"]
+        else:
+            os.environ["HOLOFORGE_RESULTS_ROOT"] = before
+        if rc == 0:
+            shutil.rmtree(tmp, ignore_errors=True)
+        else:
+            say(f"kept {tmp} for a look")
+    return rc
+
+
 def cmd_paper(args) -> int:
     """Everything between 'the CSVs are in' and 'the PDFs are rebuilt'.
     Each stage is skipped by its own flag; every stage is resumable."""
+    if args.smoke:
+        return cmd_smoke(args)
+    t0 = time.monotonic()
     py = need_env()
+    seed_results_root()
+    say_counts(job_counts(py, PAPER_QUEUE, args.n_x), "at start")
     say("1/6  checking the digitized data (scripts/wp0.py check)")
     rc = run([py, "scripts/wp0.py", "check", "--require-gate"], cwd=CODE, env=child_env())
     if rc and not args.preview:
@@ -521,11 +719,12 @@ def cmd_paper(args) -> int:
         if rc:
             return rc
     if not args.skip_runs:
-        say(f"3/6  design runs: L1 (published transport) then P1 (posterior), "
-            f"up to {args.hours} h; Ctrl+C is safe, rerun `paper` to resume")
-        camp = argparse.Namespace(queue="L1,P1", hours=args.hours, gpus=args.gpus,
-                                  workers_per_gpu=args.workers_per_gpu, workers=None,
-                                  cpu=args.cpu, threads=4, n_x=args.n_x)
+        left = (None if args.deadline_minutes is None
+                else args.deadline_minutes - (time.monotonic() - t0) / 60)
+        say(f"3/6  design runs: L1 (published transport) then P1 (posterior), up to "
+            f"{budget_hours(args.hours, left, 12.0):.1f} h; Ctrl+C is safe, rerun `paper` to resume")
+        camp = _campaign_args(hours=args.hours, deadline_minutes=left, gpus=args.gpus,
+                              workers_per_gpu=args.workers_per_gpu, cpu=args.cpu, n_x=args.n_x)
         rc = cmd_campaign(camp)
         if rc:
             return rc
@@ -550,6 +749,7 @@ def cmd_paper(args) -> int:
             say("   at least one sentence of the paper is not backed by the results: change "
                 "the text as each FAIL line says before submitting")
             rc = rc or 3
+    say_counts(job_counts(py, PAPER_QUEUE, args.n_x), "at end")
     return rc
 
 
@@ -589,6 +789,7 @@ MENU = [
     ("Run literature twin fits", ["fits"]),
     ("Rebuild numbers and figures", ["rebuild"]),
     ("JOSA B paper: fits, runs, numbers, claims check, PDFs", ["paper"]),
+    ("Status: L1 and P1 jobs done and left", ["status"]),
     ("Pack results to carry home", ["pack"]),
 ]
 
@@ -624,27 +825,38 @@ def main(argv=None) -> int:
     p.add_argument("--n-x", type=int, default=1024); p.set_defaults(fn=cmd_probe)
     p = sp.add_parser("campaign")
     p.add_argument("--queue", help=f"manifests in priority order (GPU default {DEFAULT_GPU_QUEUE})")
-    p.add_argument("--hours", type=float, default=70.0)
+    p.add_argument("--hours", type=float, help="time budget (default 70, or up to the deadline)")
+    p.add_argument("--deadline-minutes", type=float,
+                   help="the session ends this many minutes from now: stop runs 20 min earlier, exit 0")
     p.add_argument("--gpus", help="comma-separated GPU indices (default: all)")
     p.add_argument("--workers-per-gpu", type=int, default=4)
     p.add_argument("--workers", type=int, help="total workers (overrides per-GPU count)")
     p.add_argument("--cpu", action="store_true")
     p.add_argument("--threads", type=int, default=4, help="threads per CPU worker")
     p.add_argument("--n-x", type=int, default=1024)
-    p.set_defaults(fn=cmd_campaign)
+    p.set_defaults(fn=cmd_campaign, default_hours=70.0, n_iters=800, n_shards=None)
     sp.add_parser("fits").set_defaults(fn=cmd_fits)
     sp.add_parser("rebuild").set_defaults(fn=cmd_rebuild)
     p = sp.add_parser("paper", help="data check, fits, L1/P1 runs, numbers, claims, PDFs")
-    p.add_argument("--hours", type=float, default=12.0, help="time budget for the L1/P1 runs")
+    p.add_argument("--hours", type=float, help="time budget for the L1/P1 runs (default 12, or up to the deadline)")
+    p.add_argument("--deadline-minutes", type=float,
+                   help="the session ends this many minutes from now: stop runs 20 min earlier, exit 0")
     p.add_argument("--gpus", help="comma-separated GPU indices (default: all)")
-    p.add_argument("--workers-per-gpu", type=int, default=2)
+    p.add_argument("--workers-per-gpu", type=int,
+                   help="default: as many as fit in 80%% of the card, from a short memory probe")
     p.add_argument("--cpu", action="store_true", help="run L1/P1 on CPU (slow)")
     p.add_argument("--n-x", type=int, default=1024)
     p.add_argument("--preview", action="store_true",
                    help="go on even if the WP0 gate is not met (not for submission)")
     p.add_argument("--skip-fits", action="store_true", help="reuse existing fit results")
     p.add_argument("--skip-runs", action="store_true", help="reuse existing L1/P1 results")
+    p.add_argument("--smoke", action="store_true",
+                   help="test the plumbing on 4 tiny jobs in a temporary folder; writes no real result")
     p.set_defaults(fn=cmd_paper)
+    p = sp.add_parser("status", help="L1/P1 jobs done and left; runs nothing")
+    p.add_argument("--queue", default=PAPER_QUEUE)
+    p.add_argument("--n-x", type=int, default=1024)
+    p.set_defaults(fn=cmd_status)
     sp.add_parser("pack").set_defaults(fn=cmd_pack)
     args = ap.parse_args(argv)
     if args.use_current_python:
