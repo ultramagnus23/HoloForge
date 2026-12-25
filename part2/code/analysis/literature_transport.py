@@ -21,17 +21,19 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CODE = os.path.normpath(os.path.join(HERE, ".."))
+sys.path.insert(0, CODE)
 sys.path.insert(0, os.path.join(CODE, "experiments"))
 
+import paths  # noqa: E402
 import manifest as mf  # noqa: E402
 
-OUT = os.path.join(CODE, "results", "summary", "literature_transport.json")
+OUT = os.path.join(paths.summary_dir(), "literature_transport.json")
 
 
 def load_tier(tier: str) -> dict:
     """config_hash -> {method: [psnr per seed]}, plus the config."""
     out = {}
-    for d in glob.glob(os.path.join(CODE, "results", tier, "*")):
+    for d in glob.glob(os.path.join(paths.results_root(), tier, "*")):
         for f in glob.glob(os.path.join(d, "*_seed*.json")):
             with open(f) as fh:
                 r = json.load(fh)
@@ -97,7 +99,7 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w") as fh:
         json.dump(out, fh, indent=1)
-    print(f"wrote {os.path.relpath(OUT, CODE)}")
+    print(f"wrote {paths.display(OUT)}")
     return out
 
 

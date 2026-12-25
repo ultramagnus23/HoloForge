@@ -24,10 +24,11 @@ ROOT = os.path.join(HERE, "..")
 sys.path.insert(0, ROOT)
 
 sys.path.insert(0, HERE)
+import paths  # noqa: E402
 from v3_numbers import build_v3_macros  # noqa: E402
 
-PAPER_NUMBERS_PATH = os.path.join(ROOT, "results", "summary", "paper_numbers.json")
-OUT_PATH = os.path.join(ROOT, "..", "paper", "numbers.tex")
+PAPER_NUMBERS_PATH = os.path.join(paths.summary_dir(), "paper_numbers.json")
+OUT_PATH = os.path.join(paths.paper_root(), "numbers.tex")
 
 BUDGET_LABELS = {2.0: "TwoX", 4.0: "FourX", 8.0: "EightX"}
 PENDING = r"\textcolor{red}{[PENDING]}"
@@ -297,8 +298,12 @@ def build_macros(paper_numbers: dict) -> str:
     return "".join(lines)
 
 
-def _load(*parts):
-    path = os.path.join(ROOT, *parts)
+def _applied_optics(name):
+    return os.path.join(paths.results_root(), "applied_optics", name)
+
+
+def _load(name):
+    path = paths.result_json(name)   # an absolute path passes through unchanged
     if not os.path.exists(path):
         return None
     with open(path) as f:
@@ -781,7 +786,7 @@ def build_applied_optics_macros(paper_numbers: dict) -> str:
     collapses, derived from the S8 summary rather than read off a plot."""
     L = ["\n% ---- Applied Optics additions: sensitivity and slant boundary ----\n"]
 
-    sens = _load("results", "applied_optics", "sensitivity.json") or {}
+    sens = _load(_applied_optics("sensitivity.json")) or {}
     torn = sens.get("tornado", {})
     ok = torn.get("status") == "ok"
     L.append(macro("SensNominalGain",
@@ -818,7 +823,7 @@ def build_applied_optics_macros(paper_numbers: dict) -> str:
                       if c.get("excludes_zero")) if jok else None)
     L.append(macro("SensNResolved", str(n_resolved) if n_resolved is not None else None))
 
-    sweep = _load("results", "applied_optics", "rcwa_slant_sweep.json") or {}
+    sweep = _load(_applied_optics("rcwa_slant_sweep.json")) or {}
     bragg = (sweep.get("by_incidence_s8_K_only", {}) or {}).get("bragg", {})
     by_slant = bragg.get("by_slant", {})
     L.append(macro("RCWASlantNCases",
@@ -870,7 +875,7 @@ def build_bpm_rcwa_macros() -> str:
     propagation against RCWA (experiments/bpm_vs_rcwa.py), and for the slant
     that Bragg-matches a normally incident readout."""
     L = ["\n% ---- beam propagation against RCWA ----\n"]
-    d = _load("results", "applied_optics", "bpm_vs_rcwa.json") or {}
+    d = _load(_applied_optics("bpm_vs_rcwa.json")) or {}
     by_inc = d.get("by_incidence", {})
 
     L.append(macro("BPMRCWANCases", str(d["n_cases"]) if d.get("n_cases") else None))

@@ -65,11 +65,12 @@ import yaml
 from scipy.optimize import least_squares
 
 import grating_kinetics as gk
+import paths
 
 CODE = os.path.normpath(os.path.join(HERE, ".."))
-LITERATURE_DIR = os.path.join(CODE, "data", "literature")
+LITERATURE_DIR = os.path.join(paths.data_root(), "literature")
 CONFIGS_DIR = os.path.join(CODE, "configs", "media")
-OUT_PATH = os.path.join(CODE, "results_multidataset_fit.json")
+OUT_PATH = paths.result_json("results_multidataset_fit.json")
 PUBLISHED_PATH = os.path.join(LITERATURE_DIR, "published_parameters.yaml")
 
 REQUIRED_KEYS = [
@@ -770,7 +771,7 @@ def main(argv=None):
     for e in excluded:
         print(f"[fit_multidataset] excluded {e.name}: {e.reason}")
     if not any(s.is_measurement for s in series):
-        where = os.path.relpath(args.data_dir or LITERATURE_DIR, CODE)
+        where = paths.display(args.data_dir or LITERATURE_DIR)
         print(f"[fit_multidataset] no measured series with a valid YAML in {where}/. "
               "The data (WP0 digitizing, or WP5 calibration exposures) has to land first; "
               "nothing written.")
@@ -812,7 +813,7 @@ def main(argv=None):
         out["media"][mc].update(fit_group=mc, held_at_published=fixed)
     with open(args.out, "w") as f:
         json.dump(out, f, indent=1)
-    print(f"wrote {os.path.relpath(args.out, CODE)}")
+    print(f"wrote {paths.display(args.out)}")
     return out
 
 

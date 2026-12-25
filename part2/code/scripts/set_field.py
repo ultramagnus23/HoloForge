@@ -20,7 +20,10 @@ import sys
 
 import yaml
 
-LIT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "literature")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import paths  # noqa: E402
+
+LIT = os.path.join(paths.data_root(), "literature")
 
 
 def set_key(text: str, key: str, value: str) -> str | None:

@@ -43,11 +43,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "experiments"))
 import numpy as np
 
+import paths
 from analysis.aggregate import (RESULTS_ROOT, group_by_config, load_all_results,
                                 mean_std_median_ci95, paired_gain,
                                 s2_sensitivity_summary, s3_mismatch_summary)
 
-OUT_DIR = os.path.join(os.path.dirname(__file__), "..", "results", "applied_optics")
+OUT_DIR = os.path.join(paths.results_root(), "applied_optics")
 OUT_PATH = os.path.join(OUT_DIR, "sensitivity.json")
 
 PARAM_ORDER = ["D0", "sigma", "kappa", "dn_max"]

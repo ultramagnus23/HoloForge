@@ -39,9 +39,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "experiments"))
 from scipy import stats as scipy_stats
 from holomedia import NPDDRecorder, MediumParams
+import paths
 
-RESULTS_ROOT = os.path.join(os.path.dirname(__file__), "..", "results")
-SUMMARY_PATH = os.path.join(RESULTS_ROOT, "summary", "paper_numbers.json")
+RESULTS_ROOT = paths.results_root()
+SUMMARY_PATH = os.path.join(paths.summary_dir(), "paper_numbers.json")
 
 BUDGETS = (2.0, 4.0, 8.0)
 CI_FLATNESS_THRESHOLD_DB = 0.25
@@ -64,9 +65,9 @@ def load_all_results(results_root: str = RESULTS_ROOT,
     experiment_id/config_hash/method_id fields at all) and matches the
     same directory-depth glob pattern, so this must be schema-checked
     rather than assumed."""
-    paths = glob.glob(os.path.join(results_root, "*", "*", "*.json"))
+    files = glob.glob(os.path.join(results_root, "*", "*", "*.json"))
     out, skipped = [], []
-    for p in paths:
+    for p in files:
         with open(p) as f:
             data = json.load(f)
         if REQUIRED_SCHEMA_KEYS.issubset(data.keys()):

@@ -26,16 +26,19 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CODE = os.path.normpath(os.path.join(HERE, ".."))
+sys.path.insert(0, CODE)
 sys.path.insert(0, os.path.join(CODE, "experiments"))
 
-OUT = os.path.join(CODE, "results", "summary", "posterior_gain.json")
+import paths  # noqa: E402
+
+OUT = os.path.join(paths.summary_dir(), "posterior_gain.json")
 P1_FULL_N_DRAWS = 50
 P1_FULL_N_SEEDS = 3
 
 
 def load_p1(results_root: str | None = None) -> dict:
     """(group, period_px, budget, draw) -> {"config": ..., "psnr": {method: [..]}}."""
-    root = results_root or os.path.join(CODE, "results")
+    root = results_root or paths.results_root()
     out = {}
     for f in glob.glob(os.path.join(root, "P1", "*", "*_seed*.json")):
         with open(f) as fh:
@@ -115,7 +118,7 @@ def main(argv=None):
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w") as fh:
         json.dump(out, fh, indent=1)
-    print(f"wrote {os.path.relpath(OUT, CODE)}")
+    print(f"wrote {paths.display(OUT)}")
     return out
 
 

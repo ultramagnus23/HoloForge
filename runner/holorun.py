@@ -26,11 +26,21 @@ folder can be copied to an external drive and moved between machines. The
 environment itself is machine-specific (it holds a CUDA build of torch): run
 `setup` once on each new machine; it takes a few minutes and is skipped when
 the existing environment already works there.
+
+On Kaggle and Colab, which ship PyTorch, there is no environment to build: the
+runner uses the Python it was started with. --use-current-python (or
+HOLOFORGE_USE_CURRENT_PYTHON=1) asks for the same on any other machine.
+
+HOLOFORGE_RESULTS_ROOT and HOLOFORGE_LOGS_ROOT move results and logs out of the
+repository, for example to Google Drive. The committed results are copied there
+first (existing files are never overwritten), because the paper's numbers are
+computed from all tiers together.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import importlib.util
 import json
 import os
 import platform
@@ -74,10 +84,41 @@ def find_root() -> Path:
 ROOT = find_root()
 CODE = ROOT / "part2" / "code"
 ENV = ROOT / ".holoenv"
-LOGS = CODE / "logs"
 OUT = ROOT / "out"
 BIN = ROOT / "runner" / "bin"
 WHEELS = ROOT / "runner" / "wheels"
+
+
+def results_root() -> Path:
+    """Same rule as part2/code/paths.py (not imported: the .exe is stdlib-only)."""
+    env = os.environ.get("HOLOFORGE_RESULTS_ROOT")
+    return Path(os.path.abspath(os.path.expanduser(env))) if env else CODE / "results"
+
+
+def logs_root() -> Path:
+    env = os.environ.get("HOLOFORGE_LOGS_ROOT")
+    return Path(os.path.abspath(os.path.expanduser(env))) if env else CODE / "logs"
+
+
+def detect_platform() -> str:
+    """'kaggle', 'colab' or 'local'."""
+    if os.environ.get("KAGGLE_KERNEL_RUN_TYPE"):
+        return "kaggle"
+    if os.environ.get("COLAB_RELEASE_TAG"):
+        return "colab"
+    try:
+        found = importlib.util.find_spec("google.colab") is not None
+    except (ImportError, ValueError):          # no `google` package at all
+        found = False
+    return "colab" if found else "local"
+
+
+_CURRENT_PYTHON_FLAG = False                   # set by --use-current-python
+
+
+def use_current_python() -> bool:
+    return (_CURRENT_PYTHON_FLAG or os.environ.get("HOLOFORGE_USE_CURRENT_PYTHON") == "1"
+            or detect_platform() != "local")
 
 
 def env_python() -> Path:
@@ -97,8 +138,11 @@ def child_env(extra: dict | None = None) -> dict:
     e = dict(os.environ)
     e["PYTHONUTF8"] = "1"
     e["PYTHONUNBUFFERED"] = "1"
-    e.pop("PYTHONHOME", None)
-    e.pop("PYTHONPATH", None)
+    if not use_current_python():               # these belong to the other Python
+        e.pop("PYTHONHOME", None)
+        e.pop("PYTHONPATH", None)
+    e["HOLOFORGE_RESULTS_ROOT"] = str(results_root())
+    e["HOLOFORGE_LOGS_ROOT"] = str(logs_root())
     if extra:
         e.update(extra)
     return e
@@ -203,7 +247,21 @@ def env_works(want_cuda: bool) -> bool:
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0
 
 
+def check_current_python() -> int:
+    """`setup` when the current Python is used: report, install nothing."""
+    code = ("import importlib.util as u,sys;"
+            "m=[p for p in ('torch','numpy','scipy','matplotlib','yaml','pytest') "
+            "if u.find_spec(p) is None];"
+            "print('missing packages: '+', '.join(m) if m else 'all packages present');"
+            "sys.exit(1 if m else 0)")
+    py = need_env()
+    say(f"using the current Python ({py}); no environment is built and torch is left alone")
+    return subprocess.call([str(py), "-c", code], env=child_env())
+
+
 def cmd_setup(args) -> int:
+    if use_current_python():
+        return check_current_python()
     info = detect_gpus()
     indexes = torch_indexes(info)
     want_cuda = indexes[0][0].startswith("cu")
@@ -254,7 +312,12 @@ def cmd_setup(args) -> int:
     return 0
 
 
-def need_env() -> Path:
+def need_env() -> str | Path:
+    if use_current_python():
+        if getattr(sys, "frozen", False):
+            sys.exit("holorun: the .exe has no Python of its own; run "
+                     "`python runner/holorun.py --use-current-python ...` instead.")
+        return sys.executable
     py = env_python()
     if not py.exists():
         sys.exit("holorun: no environment yet. Run `setup` first (menu option 1).")
@@ -295,7 +358,39 @@ def _keep_awake(on: bool) -> None:
 
 
 def _count_results() -> int:
-    return sum(1 for _ in (CODE / "results").rglob("*_seed*.json"))
+    return sum(1 for _ in results_root().rglob("*_seed*.json"))
+
+
+def _code_root_results() -> list[Path]:
+    """results_*.json files and results_r1_* folders committed in part2/code."""
+    out = list(CODE.glob("results_*.json"))
+    for sub in ("results_r1_checkpoints", "results_r1_profiles"):
+        out += [f for f in (CODE / sub).rglob("*") if f.is_file()]
+    return out
+
+
+def seed_results_root() -> int:
+    """Copy committed results into an external results root, never overwriting.
+    Without them aggregate.py would rebuild numbers.tex from the new runs alone,
+    and the M1 builder would miss the tuned RSGD weights. No-op by default."""
+    dest = results_root()
+    src = CODE / "results"
+    if dest == src:
+        return 0
+    have = {f.relative_to(dest) for f in dest.rglob("*") if f.is_file()} if dest.is_dir() else set()
+    todo = [(f, f.relative_to(src)) for f in src.rglob("*")
+            if f.is_file() and f.suffix != ".tmp"]
+    todo += [(f, f.relative_to(CODE)) for f in _code_root_results()]
+    todo = [(f, rel) for f, rel in todo if rel not in have]
+    for f, rel in todo:
+        out = dest / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_name(out.name + ".tmp")
+        shutil.copyfile(f, tmp)
+        os.replace(tmp, out)
+    if todo:
+        say(f"copied {len(todo)} committed result files into {dest}")
+    return len(todo)
 
 
 def cmd_campaign(args) -> int:
@@ -308,7 +403,9 @@ def cmd_campaign(args) -> int:
     per_gpu = args.workers_per_gpu
     n = args.workers or (max(1, (os.cpu_count() or 4) // args.threads) if cpu
                          else len(gpus) * per_gpu)
-    LOGS.mkdir(parents=True, exist_ok=True)
+    seed_results_root()
+    logs = logs_root()
+    logs.mkdir(parents=True, exist_ok=True)
     stamp = _dt.datetime.now().strftime("%Y%m%d_%H%M")
     say(f"queue={queue}  workers={n}  hours={args.hours}  "
         f"{'CPU' if cpu else 'GPUs ' + str(gpus)}  n_x={args.n_x}")
@@ -324,11 +421,11 @@ def cmd_campaign(args) -> int:
                          CUDA_VISIBLE_DEVICES="")
         else:
             extra["CUDA_VISIBLE_DEVICES"] = str(gpus[i % len(gpus)])
-        log = open(LOGS / f"{stamp}_w{i}.log", "w", encoding="utf-8")
+        log = open(logs / f"{stamp}_w{i}.log", "w", encoding="utf-8")
         procs.append((subprocess.Popen([str(c) for c in cmd], cwd=CODE, env=child_env(extra),
                                        stdout=log, stderr=subprocess.STDOUT), log))
-        say(f"worker {i}/{n} started -> logs/{stamp}_w{i}.log")
-    (LOGS / "last_campaign.json").write_text(json.dumps(
+        say(f"worker {i}/{n} started -> {logs / f'{stamp}_w{i}.log'}")
+    (logs / "last_campaign.json").write_text(json.dumps(
         {"started": stamp, "queue": queue, "workers": n, "gpus": gpus, "cpu": cpu,
          "host": socket.gethostname(), "pids": [p.pid for p, _ in procs]}, indent=2))
     _keep_awake(True)
@@ -360,6 +457,7 @@ def cmd_campaign(args) -> int:
 
 def cmd_fits(args) -> int:
     py = need_env()
+    seed_results_root()
     scripts = ["experiments/fit_literature_curves.py", "experiments/fit_twin_holdout.py"]
     for name in ("fit_multidataset.py", "predict_cross_k.py", "fit_reciprocity.py"):
         extra = CODE / "experiments" / name
@@ -374,6 +472,7 @@ def cmd_fits(args) -> int:
 
 def cmd_rebuild(args) -> int:
     py = need_env()
+    seed_results_root()
     steps = ["analysis/aggregate.py", "scripts/make_numbers_tex.py",
              "analysis/de_confirmation.py", "analysis/wasted_media.py",
              "analysis/sensitivity.py", "scripts/make_numbers_tex.py",
@@ -438,7 +537,7 @@ def cmd_paper(args) -> int:
     say("5/6  numbers, claims check, figures, consistency, PDFs (rebuild)")
     rc = cmd_rebuild(args)
     say("6/6  claims check (results/summary/claims_check.md):")
-    claims = CODE / "results" / "summary" / "claims_check.json"
+    claims = results_root() / "summary" / "claims_check.json"
     if claims.exists():
         rows = json.loads(claims.read_text())
         for r in rows:
@@ -459,15 +558,22 @@ def cmd_pack(args) -> int:
     name = f"holoforge_results_{socket.gethostname()}_{_dt.datetime.now():%Y%m%d_%H%M}.zip"
     dest = OUT / name
     n = 0
+    # Archive names are always the in-repository ones, so the zip unpacks over any clone.
+    code, results, logs = CODE.relative_to(ROOT), results_root(), logs_root()
+    external = results != CODE / "results"
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
-        for sub in ["results", "logs", "results_r1_checkpoints", "results_r1_profiles"]:
-            base = CODE / sub
-            if base.is_dir():
-                for f in base.rglob("*"):
-                    if f.is_file():
-                        z.write(f, f.relative_to(ROOT)); n += 1
-        for f in CODE.glob("results_*.json"):
-            z.write(f, f.relative_to(ROOT)); n += 1
+        for f in results.rglob("*"):
+            if f.is_file():
+                rel = f.relative_to(results)
+                at_code_root = external and rel.parts[0].startswith("results_")
+                z.write(f, code / rel if at_code_root else code / "results" / rel)
+                n += 1
+        for f in logs.rglob("*"):
+            if f.is_file():
+                z.write(f, code / "logs" / f.relative_to(logs)); n += 1
+        for f in _code_root_results():
+            if not (external and (results / f.relative_to(CODE)).exists()):
+                z.write(f, f.relative_to(ROOT)); n += 1
     say(f"wrote {dest} ({n} files). Unzip it over your repo folder to merge; "
         "result files never overwrite each other (one file per job).")
     return 0
@@ -507,6 +613,8 @@ def menu() -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="holorun", description=__doc__.split("\n")[0])
+    ap.add_argument("--use-current-python", action="store_true",
+                    help="run with this Python instead of .holoenv (automatic on Kaggle and Colab)")
     sp = ap.add_subparsers(dest="cmd")
     p = sp.add_parser("setup"); p.add_argument("--force", action="store_true")
     p.set_defaults(fn=cmd_setup)
@@ -539,6 +647,9 @@ def main(argv=None) -> int:
     p.set_defaults(fn=cmd_paper)
     sp.add_parser("pack").set_defaults(fn=cmd_pack)
     args = ap.parse_args(argv)
+    if args.use_current_python:
+        global _CURRENT_PYTHON_FLAG
+        _CURRENT_PYTHON_FLAG = True
     if not getattr(args, "fn", None):
         return menu()
     return args.fn(args)

@@ -31,13 +31,14 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 import numpy as np
 import torch
+import paths
 from holomedia import NPDDRecorder, MediumParams, SlabBPM
 
 from manifest import BUILDERS, build_all_jobs
 from methods import run_method
 
 HERE = os.path.dirname(__file__)
-RESULTS_ROOT = os.path.join(HERE, "..", "results")
+RESULTS_ROOT = paths.results_root()
 
 DTYPE = torch.float32
 CDTYPE = torch.complex64

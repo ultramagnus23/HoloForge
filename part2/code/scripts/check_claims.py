@@ -30,10 +30,13 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import paths  # noqa: E402
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-NUMBERS = os.path.join(ROOT, "..", "paper", "numbers.tex")
+NUMBERS = os.path.join(paths.paper_root(), "numbers.tex")
 FIG5 = os.path.join(ROOT, "figures", "paper", "Fig5_multidataset_validation.pdf")
-OUT_DIR = os.path.join(ROOT, "results", "summary")
+OUT_DIR = paths.summary_dir()
 
 # Macros that may stay pending at submission: no physical recording is
 # reported (WP5), and the text says so in the abstract and in Section 5.

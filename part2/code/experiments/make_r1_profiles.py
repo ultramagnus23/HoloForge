@@ -20,13 +20,14 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
 import torch
 
+import paths
 from holomedia import NPDDRecorder, MediumParams, SlabBPM
 from methods import media_blind_sgd, media_in_the_loop
 from manifest import DEFAULT_MEDIUM, period_from_K, S1_K_POINTS, FROZEN_N_Z, FROZEN_SLANT_DEG
 from make_r1_reconstructions import build_bars_target, N_X, DX, LAM_UM, N_ITERS, BUDGET, SEED
 
-CKPT_DIR = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "results_r1_profiles"))
-OUT_PATH = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "results_r1_profiles.json"))
+CKPT_DIR = paths.result_json("results_r1_profiles")
+OUT_PATH = paths.result_json("results_r1_profiles.json")
 
 
 def ckpt_path(K: float) -> str:

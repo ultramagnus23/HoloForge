@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
 import torch
 
+import paths
 from holomedia import NPDDRecorder, MediumParams, SlabBPM
 from holomedia.optimize import contrast_project, si_mse
 from manifest import DEFAULT_MEDIUM
@@ -33,7 +34,7 @@ N_X, DX, LAM, BUDGET = 1024, 0.05, 0.405, 2.0
 K = 3.9269908169872414
 N_DIRS = 6
 STEP = 1e-5
-OUT = os.path.join(os.path.dirname(__file__), "..", "results_gradient_check.json")
+OUT = paths.result_json("results_gradient_check.json")
 
 
 def main():

@@ -17,10 +17,11 @@ import sys
 
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(HERE, ".."))
+import paths  # noqa: E402
 
 from analysis.aggregate import load_grouped_complete, paired_gain
 
-NUMBERS_TEX = os.path.join(HERE, "..", "..", "paper", "numbers.tex")
+NUMBERS_TEX = os.path.join(paths.paper_root(), "numbers.tex")
 MARKER = "% --- diffraction-efficiency confirmation (Sec. 5.1) macros ---"
 
 

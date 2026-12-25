@@ -43,6 +43,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
 import torch
 
+import paths
 from holomedia import kogelnik_de
 
 try:
@@ -64,7 +65,7 @@ POLARIZATIONS = ["ss", "pp"]
 # "bragg" matches the committed run_e7_grid comparison.
 INCIDENCES = ["normal", "bragg"]
 
-OUT_DIR = os.path.join(os.path.dirname(__file__), "..", "results", "applied_optics")
+OUT_DIR = os.path.join(paths.results_root(), "applied_optics")
 OUT_PATH = os.path.join(OUT_DIR, "rcwa_slant_sweep.json")
 
 

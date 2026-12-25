@@ -36,12 +36,14 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, ".."))
 
 import numpy as np
 
 import fit_multidataset as fm
+import paths
 
-OUT = os.path.join(fm.CODE, "results_reciprocity.json")
+OUT = paths.result_json("results_reciprocity.json")
 
 
 def loglog_slope(x, y) -> float:
@@ -98,7 +100,7 @@ def main(argv=None):
         result["media"][mc] = dict(summary=summary, variants=variants)
     with open(args.out, "w") as f:
         json.dump(result, f, indent=1)
-    print(f"wrote {os.path.relpath(args.out, fm.CODE)}")
+    print(f"wrote {paths.display(args.out)}")
     return result
 
 

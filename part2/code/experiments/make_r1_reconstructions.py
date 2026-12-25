@@ -48,6 +48,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
 import torch
 
+import paths
 from holomedia import NPDDRecorder, MediumParams, SlabBPM
 from holomedia.optimize import psnr_si
 from methods import media_blind_sgd, media_in_the_loop
@@ -67,7 +68,7 @@ def build_bars_target(period_px: int, n_x: int, device) -> torch.Tensor:
     return ((x // (period_px // 2)) % 2).float()
 
 
-CKPT_DIR = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "results_r1_checkpoints"))
+CKPT_DIR = paths.result_json("results_r1_checkpoints")
 
 
 def ckpt_path(K: float) -> str:
@@ -145,7 +146,7 @@ def main():
                           f"({missing}) -- not writing the merged output file. "
                           f"Rerun this script; completed K points will be skipped.")
 
-    out_path = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "results_r1_reconstructions.json"))
+    out_path = paths.result_json("results_r1_reconstructions.json")
     with open(out_path, "w") as f:
         json.dump(dict(results=results, n_x=N_X, dx=DX, n_iters=N_ITERS), f)
     print(f"wrote {out_path}")

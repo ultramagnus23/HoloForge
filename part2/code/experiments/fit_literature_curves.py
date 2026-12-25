@@ -59,11 +59,12 @@ import torch
 import yaml
 from scipy.optimize import least_squares
 
+import paths
 from holomedia import NPDDRecorder, MediumParams, kogelnik_de
 
 torch.set_default_dtype(torch.float64)
 
-LITERATURE_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "literature")
+LITERATURE_DIR = os.path.join(paths.data_root(), "literature")
 CONFIGS_DIR = os.path.join(os.path.dirname(__file__), "..", "configs", "media")
 CSV_SCHEMA_COLUMNS = ["x", "y", "source_doi", "figure_id", "digitized_by", "date"]
 
@@ -322,8 +323,7 @@ def main():
               f"[{fit['nrmse_min']:.4f}, {fit['nrmse_max']:.4f}], std={fit['nrmse_std']:.4f}")
         reports.append(fit)
 
-    out_path = os.path.join(LITERATURE_DIR, "..", "..", "results_literature_fit.json")
-    out_path = os.path.normpath(out_path)
+    out_path = paths.result_json("results_literature_fit.json")
     with open(out_path, "w") as f:
         json.dump(dict(fits=reports), f, indent=1)
     print(f"wrote {out_path}")

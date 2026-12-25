@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
 import torch
 
+import paths
 from holomedia import NPDDRecorder, MediumParams, SlabBPM
 from manifest import DEFAULT_MEDIUM, period_from_K, FROZEN_N_Z, FROZEN_SLANT_DEG
 from methods import run_method
@@ -67,8 +68,7 @@ def main():
         print(f"-- budget={budget:.0f}: mean PSNR per tv_weight = {mean_scores}, "
               f"best = {best_tv}", flush=True)
 
-    out_path = os.path.normpath(os.path.join(os.path.dirname(__file__), "..",
-                                              "results", "summary", "rsgd_tv_weight.json"))
+    out_path = os.path.join(paths.summary_dir(), "rsgd_tv_weight.json")
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, "w") as f:
         json.dump(dict(best_per_budget=best_per_budget, all_results=all_results,

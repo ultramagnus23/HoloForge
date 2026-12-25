@@ -14,8 +14,12 @@ Usage (from part2/code):
 """
 import os
 import re
+import sys
 
-PAPER = os.path.join(os.path.dirname(__file__), "..", "..", "paper")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import paths  # noqa: E402
+
+PAPER = paths.paper_root()
 SRC = os.path.join(PAPER, "manuscript.tex")
 OUT = os.path.join(PAPER, "manuscript_lengthcheck.tex")
 

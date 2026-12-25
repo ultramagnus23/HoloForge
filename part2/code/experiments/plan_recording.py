@@ -50,14 +50,16 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, ".."))
 
 import numpy as np
 import yaml
 
 import fit_multidataset as fm
+import paths
 import grating_kinetics as gk
 
-OUT = os.path.join(fm.CODE, "results_recording_plan.json")
+OUT = paths.result_json("results_recording_plan.json")
 MAX_ROWS = 20000
 
 
@@ -325,7 +327,7 @@ def main(argv=None):
               f"mJ/cm2 (miss {d['linear']['predicted_rel_miss']:.0%})")
     with open(args.out, "w") as f:
         json.dump(out, f, indent=1)
-    print(f"wrote {os.path.relpath(args.out, fm.CODE)}. Commit it and tag wp5-preregistered "
+    print(f"wrote {paths.display(args.out)}. Commit it and tag wp5-preregistered "
           "before the first test exposure.")
     return out
 

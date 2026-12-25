@@ -26,10 +26,14 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PAPER = os.path.normpath(os.path.join(HERE, "..", "..", "paper"))
+sys.path.insert(0, os.path.join(HERE, ".."))
+import paths  # noqa: E402
+
+PAPER = paths.paper_root()
 FIGS = os.path.normpath(os.path.join(PAPER, "..", "code", "figures", "paper"))
 OUT = os.path.normpath(os.path.join(PAPER, "..", "submission", "applied_optics"))
 BUILD = os.path.join(OUT, "_build")

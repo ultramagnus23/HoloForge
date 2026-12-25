@@ -42,14 +42,16 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, ".."))
 
 import numpy as np
 import yaml
 
 import fit_multidataset as fm
+import paths
 
 TRAIN_K, K_TOL = 8.97, 0.1
-OUT = os.path.join(fm.CODE, "results_cross_k_prediction.json")
+OUT = paths.result_json("results_cross_k_prediction.json")
 
 
 published_hold = fm.published_hold
@@ -165,7 +167,7 @@ def main(argv=None):
         return result
     with open(args.out, "w") as f:
         json.dump(result, f, indent=1)
-    print(f"wrote {os.path.relpath(args.out, fm.CODE)}")
+    print(f"wrote {paths.display(args.out)}")
     return result
 
 

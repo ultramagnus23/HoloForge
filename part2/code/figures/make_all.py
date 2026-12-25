@@ -45,6 +45,7 @@ from analysis.aggregate import (load_all_results as _load_all_results_raw,
                                 mean_std_median_ci95, paired_gain,
                                 gain_vs_bsgd_seed_mean)
 import run_manifest as rm
+import paths
 
 HERE = os.path.dirname(__file__)
 OUT_DIR = os.path.join(HERE, "paper")
@@ -67,7 +68,7 @@ def load_grouped_complete():
 
 
 def _load_json(name):
-    path = os.path.join(HERE, "..", name)
+    path = paths.result_json(name)   # an absolute path passes through unchanged
     if not os.path.exists(path):
         return None
     with open(path) as f:
@@ -252,7 +253,7 @@ def make_fig3_regime_map():
     path = _out("Fig3_regime_map.pdf")
     grouped = load_grouped_complete()
     s8 = [r for r in load_all_results() if r["experiment_id"] == "S8"]
-    sweep = _load_json(os.path.join("results", "applied_optics",
+    sweep = _load_json(os.path.join(paths.results_root(), "applied_optics",
                                     "rcwa_slant_sweep.json"))
     curves = {b: gain_curve(grouped, "M1", b) for b in BUDGETS}
     if not any(curves.values()) or not s8:
@@ -336,7 +337,7 @@ def make_fig3_regime_map():
     # markers are RCWA, so the panel carries the mechanism and the validation
     # of the propagator at the same time.
     drew_c = False
-    bpm = _load_json(os.path.join("results", "applied_optics", "bpm_vs_rcwa.json"))
+    bpm = _load_json(os.path.join(paths.results_root(), "applied_optics", "bpm_vs_rcwa.json"))
     rows = [c for c in (bpm or {}).get("cases", [])
             if c.get("incidence") == "normal" and c.get("bpm_eta1") is not None
             and abs(c.get("dn", 0) - 3.5e-3) < 1e-9]
@@ -392,7 +393,7 @@ def make_fig4_sensitivity():
     independent views can be compared row by row.
     """
     path = _out("Fig4_sensitivity.pdf")
-    d = _load_json(os.path.join("results", "applied_optics", "sensitivity.json"))
+    d = _load_json(os.path.join(paths.results_root(), "applied_optics", "sensitivity.json"))
     if not d or d.get("tornado", {}).get("status") != "ok":
         no_data_placeholder(path, "Fig. 4: parameter sensitivity",
                             "needs results/applied_optics/sensitivity.json "

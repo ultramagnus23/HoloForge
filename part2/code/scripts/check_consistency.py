@@ -20,6 +20,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import paths  # noqa: E402
+
 TRIGGER_WORDS = ["seed", "seeds", "dB", "rad/"]
 
 MACRO_INVOCATION_RE = re.compile(r"\\[A-Za-z]+(\{[^{}]*\})?")
@@ -52,11 +55,11 @@ def find_violations(text: str) -> list[tuple]:
 
 
 def main():
-    paper = os.path.join(os.path.dirname(__file__), "..", "..", "paper")
-    paths = sys.argv[1:] or [os.path.join(paper, f)
+    paper = paths.paper_root()
+    files = sys.argv[1:] or [os.path.join(paper, f)
                              for f in ("manuscript.tex", "supplement.tex", "cover_letter.tex")]
     failed = False
-    for path in paths:
+    for path in files:
         with open(path, encoding="utf-8") as f:
             violations = find_violations(f.read())
         name = os.path.basename(path)

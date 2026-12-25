@@ -40,6 +40,10 @@ import hashlib
 import json
 import math
 import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import paths  # noqa: E402
 
 DEFAULT_MEDIUM = dict(D0=0.1, sigma=0.08, kappa=2.0, gamma=1.0, dn_max=3.5e-3,
                       k_bleach=0.2, alpha_D=1.0, shrinkage=0.005,
@@ -137,8 +141,7 @@ def build_M1_jobs(n_x: int = 1024, n_iters: int = 800, converge_tol: float = 1e-
     (plain BSGD) per budget if the file does not exist yet.
     """
     if rsgd_tv_weight is None:
-        _tv_path = os.path.join(os.path.dirname(__file__), "..",
-                                "results", "summary", "rsgd_tv_weight.json")
+        _tv_path = os.path.join(paths.summary_dir(), "rsgd_tv_weight.json")
         if os.path.exists(_tv_path):
             with open(_tv_path) as _f:
                 _loaded = json.load(_f)
@@ -450,7 +453,7 @@ S3_PARAMS = ["D0", "sigma", "kappa", "dn_max"]
 S3_PERTURBATIONS_PCT = [-50, -25, -10, 0, 10, 25, 50]
 
 def _dn_max_disagreement_factor(default: float = 2.7) -> float:
-    path = os.path.join(os.path.dirname(__file__), "..", "results_literature_fit.json")
+    path = paths.result_json("results_literature_fit.json")
     if not os.path.exists(path):
         return default
     with open(path) as f:
@@ -723,8 +726,7 @@ def build_L1_jobs(n_x: int = 1024, n_iters: int = 800, converge_tol: float = 1e-
 # The gain then differs from nominal only through what the data changed
 # (dn_max, D0, sigma, k_bleach, gamma). Override per group with
 # P1_OPERATING_DOSE_MJ_CM2 if the paper should state a physical dose instead.
-P1_FIT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
-                           "results_multidataset_fit.json")
+P1_FIT_PATH = paths.result_json("results_multidataset_fit.json")
 P1_OPERATING_DOSE_MJ_CM2: dict = {}   # fit_group -> mJ/cm^2; empty = matched kappa
 P1_N_DRAWS = 20                       # pass 1 (laptop); pass 2 uses 50+
 P1_METHODS = ["BSGD", "MIL"]

@@ -82,6 +82,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
 import torch
 
+import paths
 from holomedia import kogelnik_de
 from holomedia.diffraction import SlabBPM
 
@@ -114,7 +115,7 @@ SLANTS_DEG = [0.0, 2.5, 5.0, 7.5, 10.0, 15.0, 20.0]
 INCIDENCES = ["normal", "bragg"]
 ORDERS = (-1, 0, 1)
 
-OUT_DIR = os.path.join(os.path.dirname(__file__), "..", "results", "applied_optics")
+OUT_DIR = os.path.join(paths.results_root(), "applied_optics")
 OUT_PATH = os.path.join(OUT_DIR, "bpm_vs_rcwa.json")
 
 

@@ -28,10 +28,11 @@ import sys
 
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(HERE, ".."))
+import paths  # noqa: E402
 
 from analysis.aggregate import load_grouped_complete
 
-NUMBERS_TEX = os.path.join(HERE, "..", "..", "paper", "numbers.tex")
+NUMBERS_TEX = os.path.join(paths.paper_root(), "numbers.tex")
 MARKER = "% --- wasted-media measurement (Sec. 5.4) macros ---"
 THRESH_DB = 2.0
 EXTRA_METHODS = ["GS", "LPC", "SAT", "RSGD", "GPC"]

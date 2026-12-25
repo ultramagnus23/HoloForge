@@ -20,6 +20,7 @@ dummy period along y with a single (0th) Fourier order there.
 import sys, os, math, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import torch
+import paths
 from holomedia import kogelnik_de
 
 try:
@@ -287,7 +288,7 @@ def run_e7_grid():
                         "Readout error moves absolute PSNRs more than paired "
                         "(M4-M2) gains -- this grid scopes validity, it does not "
                         "itself validate/invalidate the cliff-vs-budget result.")
-    out_path = os.path.join(os.path.dirname(__file__), "..", "results_rcwa_e7.json")
+    out_path = paths.result_json("results_rcwa_e7.json")
     with open(out_path, "w") as f:
         json.dump(result, f, indent=1)
     print(f"wrote {out_path}")
@@ -319,7 +320,7 @@ def main():
         max_dev = None
         print("\nno successful RCWA cases -- see errors above")
 
-    with open(os.path.join(os.path.dirname(__file__), "..", "results_rcwa.json"), "w") as f:
+    with open(paths.result_json("results_rcwa.json"), "w") as f:
         json.dump(dict(cases=out, max_abs_deviation=max_dev), f, indent=1)
     print("wrote results_rcwa.json")
 

@@ -34,9 +34,13 @@ import json
 import math
 import os
 import re
+import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-LIT = os.path.join(ROOT, "data", "literature")
+sys.path.insert(0, ROOT)
+import paths  # noqa: E402
+
+LIT = os.path.join(paths.data_root(), "literature")
 
 PENDING = r"\textcolor{red}{[PENDING]}"
 _TAG = {"wp": ""}  # which work package a pending macro waits on, shown in the PDF
@@ -50,7 +54,7 @@ def _macro(name: str, value) -> str:
 
 
 def _load(rel: str):
-    p = os.path.join(ROOT, rel)
+    p = paths.result_json(rel)   # an absolute path passes through unchanged
     if not os.path.exists(p):
         return None
     with open(p) as f:
@@ -221,7 +225,7 @@ def _wp3(L):
 
 
 def _l1(L):
-    d = _load(os.path.join("results", "summary", "literature_transport.json"))
+    d = _load(os.path.join(paths.summary_dir(), "literature_transport.json"))
     names = ("LOneNCells", "LOneNPositive", "LOneGainMin", "LOneGainMax", "LOneNMissing")
     if not d or not d.get("cells"):
         for n in names:
@@ -237,7 +241,7 @@ def _l1(L):
 
 
 def _wp4(L):
-    d = _load(os.path.join("results", "summary", "posterior_gain.json"))
+    d = _load(os.path.join(paths.summary_dir(), "posterior_gain.json"))
     names = ("NPosteriorDraws", "PostNSeeds", "PostFracWin", "PostMedianGain",
              "PostGainCILo", "PostGainCIHi", "PostEstimateKind")
     if not d:

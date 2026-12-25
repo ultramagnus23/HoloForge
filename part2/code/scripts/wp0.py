@@ -49,12 +49,13 @@ import numpy as np
 import yaml
 
 import fit_multidataset as fm
+import paths
 
 LIT = fm.LITERATURE_DIR
 INBOX = os.path.join(LIT, "inbox")
 TEMPLATES = os.path.join(LIT, "templates")
 SUPERSEDED = os.path.join(LIT, "superseded")
-PREVIEW = os.path.join(CODE, "results", "wp0_preview")
+PREVIEW = os.path.join(paths.results_root(), "wp0_preview")
 LEGACY = {"bruder2017_growth_dn_K8.98_exp", "bruder2017_growth_dn_K8.98_sim",
           "hsieh2022_growth_dn_K24.94"}
 DEFAULT_BY = {"table_transcription": "transcribed by hand from the published table",
@@ -272,7 +273,7 @@ class Runner:
         os.makedirs(PREVIEW, exist_ok=True)
         self.queue = fit_commands(final=False)
         self.log = open(os.path.join(PREVIEW, "preview.log"), "w")
-        say(f"  WP1-3 preview started; log: {os.path.relpath(self.log.name, CODE)}")
+        say(f"  WP1-3 preview started; log: {paths.display(self.log.name)}")
         self._next()
 
     def _next(self):

@@ -36,7 +36,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
-PAPER = os.path.join(ROOT, "paper")
+sys.path.insert(0, os.path.join(HERE, ".."))
+import paths  # noqa: E402
+
+PAPER = paths.paper_root()
 REPO = os.path.normpath(os.path.join(ROOT, ".."))
 OUT_PATH = os.path.join(PAPER, "PRE_SUBMIT_CHECKLIST.md")
 
@@ -253,8 +256,7 @@ def check_no_em_dashes() -> None:
     targets += [os.path.join(PAPER, f) for f in
                 ("SUBMISSION_GUIDE.md", "SUGGESTED_REVIEWERS.md",
                  "RELEASE_NOTES_v2.1.0.md", "REVIEW_NOTES.md", "FORM_FIELDS.md")]
-    targets.append(os.path.join(ROOT, "code", "data", "literature",
-                                "DIGITIZE_TODO.md"))
+    targets.append(os.path.join(paths.data_root(), "literature", "DIGITIZE_TODO.md"))
     offenders = []
     for path in targets:
         if not os.path.exists(path):

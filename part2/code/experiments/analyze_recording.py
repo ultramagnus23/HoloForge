@@ -46,15 +46,17 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, ".."))
 
 import numpy as np
 
 import fit_multidataset as fm
+import paths
 import thin_grating_readout as tgr
 
-DATA_DIR = os.path.join(fm.CODE, "data", "recording")
-PLAN = os.path.join(fm.CODE, "results_recording_plan.json")
-OUT = os.path.join(fm.CODE, "results_recording.json")
+DATA_DIR = os.path.join(paths.data_root(), "recording")
+PLAN = paths.result_json("results_recording_plan.json")
+OUT = paths.result_json("results_recording.json")
 KOGELNIK_MIN_Q = 10.0
 ORDER_COLUMNS = {-2: "eta_m2", -1: "eta_m1", 0: "eta_0", 1: "eta_p1", 2: "eta_p2"}
 
@@ -304,7 +306,7 @@ def main(argv=None):
               f"{c['median_rel_error']:+.0%} -> {c['verdict'].upper()}")
     with open(args.out, "w") as f:
         json.dump(out, f, indent=1)
-    print(f"wrote {os.path.relpath(args.out, fm.CODE)}")
+    print(f"wrote {paths.display(args.out)}")
     return out
 
 

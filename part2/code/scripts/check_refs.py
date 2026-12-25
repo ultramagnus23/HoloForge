@@ -15,6 +15,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import paths  # noqa: E402
+
 TODO_RE = re.compile(r"%\s*TODO-VERIFY", re.IGNORECASE)
 ENTRY_KEY_RE = re.compile(r"@\w+\{([^,]+),")
 
@@ -37,7 +40,7 @@ def find_pending_entries(text: str) -> list[str]:
 
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
-        os.path.dirname(__file__), "..", "..", "paper", "refs.bib")
+        paths.paper_root(), "refs.bib")
     if not os.path.exists(path):
         print(f"[check_refs] {path} does not exist yet -- nothing to check.")
         return 0

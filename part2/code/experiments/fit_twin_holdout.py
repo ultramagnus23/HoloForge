@@ -34,6 +34,7 @@ import numpy as np
 import torch
 from scipy.optimize import least_squares
 
+import paths
 from holomedia import MediumParams
 from fit_literature_curves import (LITERATURE_DIR, base_params_for_file,
                                    load_curve_csv, simulate_growth_dn)
@@ -45,7 +46,7 @@ BOUNDS = {"kappa": (1e-3, 1e3), "dn_max": (1e-4, 0.3), "k_bleach": (1e-4, 10.0)}
 VARIANTS = {"A_kbleach_fixed": ["kappa", "dn_max"],
             "B_kbleach_free": ["kappa", "dn_max", "k_bleach"]}
 N_STARTS = 8
-OUT = os.path.join(os.path.dirname(__file__), "..", "results_twin_holdout.json")
+OUT = paths.result_json("results_twin_holdout.json")
 
 
 def model(xs, base: MediumParams, free: dict) -> np.ndarray:
